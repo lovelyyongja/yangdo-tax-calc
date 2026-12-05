@@ -262,6 +262,7 @@
   .cmp-amt{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;}
   .cmp-bar{height:5px;border-radius:3px;background:var(--line);margin:7px 0 5px;overflow:hidden;}
   .cmp-bar i{display:block;height:100%;border-radius:3px;background:var(--seal);opacity:.85;}
+  .cmp-eased{text-align:right;margin:-2px 0 3px;}
   .cmp-row.good .cmp-bar i{background:var(--good);}
   .cmp-row.good .cmp-amt{color:var(--good);}
   .cmp-sub{font-size:10.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -1343,6 +1344,7 @@ function renderCompare(){
         '<span class="cmp-amt">' + amount + '</span>' +
       '</div>' +
       '<div class="cmp-bar"><i style="width:' + width + '%"></i></div>' +
+      (r.d.eased ? '<div class="cmp-eased"><span class="eased-badge">완화 대상 가정</span></div>' : '') +
       '<div class="cmp-sub">' + (now ? '<b style="color:var(--ink)">지금</b> · ' : '') + esc(sub) + ' · 세후 양도차익 ' + won(r.d.net) + '</div>' +
     '</div>';
   }).join('');
