@@ -1,0 +1,1730 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3EDE0">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121417">
+<title>내 집 양도세 계산기</title>
+<style>
+  :root{
+    --paper:#F3EDE0;
+    --sheet:#FFFDF7;
+    --sheet-2:#F8F2E6;
+    --ink:#1D2830;
+    --ink-2:#4C5A63;
+    --muted:#8B8172;
+    --line:#E5DAC4;
+    --line-2:#CFC1A6;
+    --seal:#AE3A2C;
+    --seal-soft:#F2DCD6;
+    --accent:#24506B;
+    --accent-soft:#E3EDF3;
+    --gold:#A8802F;
+    --gold-soft:#F5E9CC;
+    --good:#2C6A4E;
+    --good-soft:#E1EFE6;
+    --warn:#9A6116;
+    --warn-soft:#F8E9CD;
+    --shadow:0 16px 30px -24px rgba(60,44,24,.55);
+    --serif:"Hahmlet",ui-serif,Georgia,serif;
+    --sans:"Pretendard",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --pad:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#121417;
+      --sheet:#1B1E23;
+      --sheet-2:#23262C;
+      --ink:#F0E9DC;
+      --ink-2:#C2B9A8;
+      --muted:#9A917F;
+      --line:#33363D;
+      --line-2:#454952;
+      --seal:#E27462;
+      --seal-soft:#3A2320;
+      --accent:#9CC0D8;
+      --accent-soft:#1E2C36;
+      --gold:#DDB264;
+      --gold-soft:#33291A;
+      --good:#8CC7A6;
+      --good-soft:#1E2E26;
+      --warn:#E0AA5C;
+      --warn-soft:#33281A;
+      --shadow:0 18px 34px -26px #000;
+    }
+  }
+  @media (min-width:900px){ :root{ --pad:26px; } }
+
+  *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px);
+    background-size:26px 26px;
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  }
+  ::selection{background:var(--gold-soft);color:var(--ink);}
+
+  .wrap{max-width:740px;margin:0 auto;padding:0 var(--pad);}
+
+  /* ---------- masthead ---------- */
+  .masthead{position:relative;padding:26px 0 14px;}
+  .kicker{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .kicker b{font-weight:500;color:var(--accent);letter-spacing:.1em;}
+  h1{
+    font-family:var(--serif);font-weight:600;letter-spacing:-.02em;
+    font-size:clamp(27px,7.4vw,34px);line-height:1.16;margin:10px 0 0;
+  }
+  .lede{margin:8px 0 0;color:var(--ink-2);font-size:13.5px;max-width:34em;}
+  .stamp{
+    position:absolute;right:2px;top:26px;width:62px;height:62px;border-radius:50%;
+    border:2px solid var(--seal);color:var(--seal);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:12px;line-height:1.1;letter-spacing:.02em;
+    transform:rotate(-9deg);opacity:.82;pointer-events:none;
+    box-shadow:inset 0 0 0 3px color-mix(in srgb, var(--seal) 12%, transparent);
+  }
+  .stamp span{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;margin-top:3px;opacity:.9;}
+  .rule{
+    height:0;border-top:3px double var(--line-2);margin:14px 0 0;
+  }
+
+  /* ---------- panels ---------- */
+  .grid{display:grid;gap:14px;margin-top:16px;}
+  .panel{
+    background:var(--sheet);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:16px var(--pad) 18px;min-width:0;
+  }
+  .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;}
+  h2{
+    font-family:var(--serif);font-weight:600;font-size:17px;letter-spacing:-.01em;margin:0;
+    display:flex;align-items:center;gap:8px;
+  }
+  .num-tag{
+    font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.08em;
+  }
+  .hint{color:var(--muted);font-size:12px;margin:0 0 10px;line-height:1.5;}
+
+  .btn{
+    font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:-.01em;
+    border-radius:10px;border:1px solid var(--line-2);background:var(--sheet-2);color:var(--ink);
+    padding:9px 13px;cursor:pointer;transition:transform .08s ease,background .15s ease;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--sheet);}
+  .btn.ghost{background:transparent;}
+  .btn.sm{padding:6px 10px;font-size:12px;border-radius:8px;}
+  .btn.danger{color:var(--seal);border-color:color-mix(in srgb, var(--seal) 40%, var(--line));}
+  .btn:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px;
+  }
+
+  /* ---------- houses ---------- */
+  .notice{
+    display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;
+    background:var(--gold-soft);border:1px dashed color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:var(--ink-2);
+  }
+  .notice p{margin:0;flex:1 1 180px;min-width:0;}
+  .notice p b{color:var(--ink);}
+
+  .house{
+    border:1px solid var(--line);border-radius:12px;background:var(--sheet-2);
+    padding:12px;margin-bottom:10px;position:relative;min-width:0;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .house.is-sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset;}
+  .house:last-child{margin-bottom:0;}
+  .house-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px;}
+  .house-name{font-weight:700;font-size:14.5px;letter-spacing:-.01em;overflow-wrap:anywhere;min-width:0;}
+  .chip{
+    font-family:var(--mono);font-size:10px;letter-spacing:.02em;padding:2px 7px;border-radius:999px;
+    border:1px solid var(--line-2);color:var(--ink-2);white-space:nowrap;
+  }
+  .chip.ex{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 40%,transparent);color:var(--warn);}
+  .chip.reg{background:var(--seal-soft);border-color:color-mix(in srgb,var(--seal) 30%,transparent);color:var(--seal);}
+  .chip.oute{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent);}
+  .chip.sel{background:var(--ink);border-color:var(--ink);color:var(--sheet);}
+
+  .house-grid{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;
+    font-size:12px;margin-bottom:10px;
+  }
+  .kv{min-width:0;}
+  .kv dt{color:var(--muted);font-size:10.5px;letter-spacing:.02em;}
+  .kv dd{margin:1px 0 0;font-family:var(--mono);font-size:12.5px;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .house-acts{display:flex;gap:6px;flex-wrap:wrap;}
+
+  .empty{
+    border:1px dashed var(--line-2);border-radius:12px;padding:20px 14px;text-align:center;
+    color:var(--muted);font-size:13px;margin:0 0 10px;
+  }
+
+  /* ---------- sim ---------- */
+  .field{margin-bottom:13px;}
+  .field:last-child{margin-bottom:0;}
+  .label{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);letter-spacing:.02em;margin-bottom:5px;}
+  .label .sub{font-weight:400;color:var(--muted);}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0;}
+  .pick{
+    font-family:var(--sans);font-size:12.5px;font-weight:600;padding:7px 11px;border-radius:999px;
+    border:1px solid var(--line-2);background:transparent;color:var(--ink-2);cursor:pointer;
+    white-space:nowrap;max-width:100%;
+  }
+  .pick.on{background:var(--ink);border-color:var(--ink);color:var(--sheet);}
+
+  input[type=date],input[type=text],input[type=number]{
+    font-family:var(--mono);font-size:14px;color:var(--ink);background:var(--sheet-2);
+    border:1px solid var(--line-2);border-radius:9px;padding:9px 10px;width:100%;min-width:0;
+  }
+  input[type=date]{font-family:var(--sans);}
+  .row2{display:flex;gap:8px;align-items:center;min-width:0;flex-wrap:wrap;}
+  .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--sheet-2);}
+  .stepper button{
+    width:40px;height:40px;border:0;background:transparent;color:var(--ink);font-size:19px;
+    font-family:var(--mono);cursor:pointer;line-height:1;
+  }
+  .stepper button:active{background:var(--line);}
+  .stepper .val{width:54px;text-align:center;font-family:var(--mono);font-size:16px;font-weight:600;}
+  .auto-note{font-size:11.5px;color:var(--muted);min-width:0;}
+  .auto-note b{color:var(--accent);font-family:var(--mono);}
+  .linkbtn{
+    border:0;background:none;padding:0 2px;font:inherit;font-size:11.5px;color:var(--accent);
+    text-decoration:underline;text-underline-offset:2px;cursor:pointer;
+  }
+  .legend{margin:7px 0 0;font-size:11.5px;color:var(--muted);line-height:1.45;}
+
+  /* ---------- receipt ---------- */
+  .receipt{padding-bottom:14px;}
+  .receipt .panel-head{margin-bottom:8px;}
+  .scenario{
+    display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;
+    padding:4px 9px;border-radius:6px;margin-bottom:12px;
+    background:var(--seal-soft);color:var(--seal);letter-spacing:-.01em;
+  }
+  .scenario.calm{background:var(--good-soft);color:var(--good);}
+  .scenario.mid{background:var(--warn-soft);color:var(--warn);}
+
+  .ledger{border-top:1px solid var(--line);}
+  .led{
+    display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px dotted var(--line-2);min-width:0;
+  }
+  .led .k{font-size:12.5px;color:var(--ink-2);word-break:keep-all;min-width:0;}
+  .led .k small{display:block;white-space:normal;font-size:10.5px;line-height:1.35;color:var(--muted);font-weight:400;margin-top:1px;}
+  .led .d{flex:1;border-bottom:1px dotted var(--line);margin-bottom:3px;min-width:8px;}
+  .led .v{font-family:var(--mono);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto;}
+  .led.total{border-bottom:0;padding-top:12px;align-items:flex-end;}
+  .led.total .k{font-size:13px;font-weight:700;color:var(--ink);}
+  .led.total .v{font-size:clamp(18px,5.6vw,22px);font-weight:600;letter-spacing:-.03em;}
+  .led.strong .v{font-weight:600;}
+  .led .v.neg{color:var(--seal);}
+  .led .v.zero{color:var(--muted);}
+  .exact{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:right;margin-top:2px;letter-spacing:.02em;}
+  .why{
+    margin-top:12px;font-size:11.5px;line-height:1.55;color:var(--ink-2);
+    background:var(--sheet-2);border-left:3px solid var(--line-2);border-radius:0 8px 8px 0;padding:9px 11px;
+  }
+  .why b{color:var(--ink);}
+  .tear{
+    height:0;border-top:1px dashed var(--line-2);margin:14px -4px 0;position:relative;
+  }
+  .tear::before,.tear::after{
+    content:"";position:absolute;top:-5px;width:9px;height:9px;border-radius:50%;
+    background:var(--paper);border:1px solid var(--line);
+  }
+  .tear::before{left:-5px;} .tear::after{right:-5px;}
+
+  /* ---------- compare ---------- */
+  .cmp{display:grid;gap:8px;}
+  .cmp-row{
+    border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:var(--sheet-2);min-width:0;
+  }
+  .cmp-row.now{border-color:var(--ink);background:var(--sheet);box-shadow:0 0 0 1px var(--ink) inset;}
+  .cmp-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;}
+  .cmp-name{font-size:12.5px;font-weight:700;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere;}
+  .cmp-name em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--muted);margin-left:5px;font-weight:400;white-space:nowrap;}
+  .cmp-amt{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;}
+  .cmp-bar{height:5px;border-radius:3px;background:var(--line);margin:7px 0 5px;overflow:hidden;}
+  .cmp-bar i{display:block;height:100%;border-radius:3px;background:var(--seal);opacity:.85;}
+  .cmp-row.good .cmp-bar i{background:var(--good);}
+  .cmp-row.good .cmp-amt{color:var(--good);}
+  .cmp-sub{font-size:10.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .callout{
+    margin-top:12px;border-radius:11px;padding:12px;font-size:12.5px;line-height:1.55;
+    background:var(--good-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--good) 25%,transparent);
+  }
+  .callout b{color:var(--good);}
+  .callout.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,transparent);}
+  .callout.warn b{color:var(--warn);}
+  .callout p{margin:0;}
+  .callout p + p{margin-top:6px;}
+
+  /* ---------- 매도 순서 ---------- */
+  .ord-best{
+    border:1px solid color-mix(in srgb,var(--good) 32%,var(--line));
+    background:var(--good-soft);border-radius:12px;padding:12px;min-width:0;
+  }
+  .ord-best-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex-wrap:wrap;}
+  .ord-badge{
+    font-size:10.5px;font-weight:700;letter-spacing:-.01em;padding:3px 9px;border-radius:999px;
+    background:var(--good);color:var(--paper);white-space:nowrap;
+  }
+  .ord-best-amt{
+    font-family:var(--mono);font-size:clamp(17px,5vw,20px);font-weight:600;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .ord-best-cap{margin:4px 0 0;font-size:11px;color:var(--ink-2);}
+  .ord-steps{list-style:none;margin:9px 0 0;padding:0;}
+  .ord-steps li{padding:6px 0;border-top:1px dotted color-mix(in srgb,var(--good) 30%,var(--line));min-width:0;}
+  .ord-steps li:first-child{border-top:0;padding-top:2px;}
+  .ord-step-top{display:flex;align-items:baseline;gap:7px;min-width:0;}
+  .ord-step-top .sn{font-family:var(--mono);font-size:10px;color:var(--muted);flex:0 0 auto;}
+  .ord-step-top .nm{font-size:13px;font-weight:700;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere;flex:1 1 auto;}
+  .ord-step-top .tv{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto;}
+  .ord-step-sub{font-size:10.5px;color:var(--ink-2);font-family:var(--mono);margin-top:1px;overflow-wrap:anywhere;}
+  .ord-others{margin-top:14px;}
+  .ord-row{display:flex;align-items:flex-start;gap:7px;padding:7px 0;border-bottom:1px dotted var(--line-2);min-width:0;}
+  .ord-row:last-child{border-bottom:0;}
+  .ord-rank{font-family:var(--mono);font-size:9.5px;color:var(--muted);flex:0 0 auto;width:15px;text-align:center;padding-top:1px;}
+  .ord-body{flex:1 1 auto;min-width:0;}
+  .ord-line{display:block;font-size:12px;color:var(--ink-2);overflow-wrap:anywhere;line-height:1.4;}
+  .ord-line .ar{color:var(--muted);padding:0 1px;}
+  .ord-gap{display:block;font-family:var(--mono);font-size:11px;color:var(--seal);margin-top:1px;overflow-wrap:anywhere;}
+  .ord-row.worst .ord-gap{font-weight:600;}
+  .ord-assume{
+    margin-top:12px;font-size:11px;line-height:1.65;color:var(--muted);
+    border-top:1px solid var(--line);padding-top:9px;
+  }
+  .ord-assume b{color:var(--ink-2);}
+
+  /* ---------- law ---------- */
+  details{border-top:1px solid var(--line);padding:10px 0;}
+  details:first-of-type{border-top:0;padding-top:0;}
+  summary{
+    cursor:pointer;font-size:13px;font-weight:700;letter-spacing:-.01em;list-style:none;
+    display:flex;align-items:center;gap:8px;
+  }
+  summary::-webkit-details-marker{display:none;}
+  summary::before{
+    content:"+";font-family:var(--mono);color:var(--muted);font-size:14px;width:12px;
+  }
+  details[open] summary::before{content:"–";}
+  .law-body{font-size:12px;color:var(--ink-2);line-height:1.6;padding:8px 0 2px 20px;}
+  .law-body p{margin:0 0 7px;}
+  .law-body p:last-child{margin-bottom:0;}
+  .law-body b{color:var(--ink);}
+  table{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 8px;}
+  th,td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;}
+  th:first-child,td:first-child{text-align:left;font-family:var(--sans);white-space:nowrap;}
+  thead th{color:var(--muted);font-weight:500;font-size:10.5px;}
+  .foot{margin-top:16px;font-size:11px;color:var(--muted);line-height:1.6;}
+  .foot b{color:var(--ink-2);}
+
+  /* ---------- sheet ---------- */
+  .scrim{
+    position:fixed;inset:0;background:rgba(20,18,14,.42);backdrop-filter:blur(2px);
+    opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:40;
+  }
+  .scrim.on{opacity:1;pointer-events:auto;}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:41;
+    background:var(--sheet);border-radius:18px 18px 0 0;border-top:1px solid var(--line);
+    max-height:92vh;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:8px var(--pad) calc(18px + env(safe-area-inset-bottom));
+    transform:translateY(102%);transition:transform .26s cubic-bezier(.3,.8,.3,1);
+    box-shadow:0 -20px 40px -30px #000;
+  }
+  .sheet.on{transform:translateY(0);}
+  .grab{width:38px;height:4px;border-radius:2px;background:var(--line-2);margin:6px auto 12px;}
+  .sheet h3{font-family:var(--serif);font-size:17px;margin:0 0 12px;font-weight:600;}
+  .f-grid{display:grid;gap:11px;}
+  .f2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .unit{display:flex;border:1px solid var(--line-2);border-radius:9px;overflow:hidden;width:max-content;}
+  .unit button{
+    border:0;background:transparent;padding:6px 12px;font-size:12px;font-family:var(--sans);
+    color:var(--muted);cursor:pointer;
+  }
+  .unit button.on{background:var(--ink);color:var(--sheet);font-weight:600;}
+  .money-wrap{position:relative;}
+  .money-wrap input{padding-right:40px;}
+  .money-wrap span{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);}
+  .err{color:var(--seal);font-size:11.5px;margin:0;min-height:0;}
+  .sheet-acts{display:flex;gap:8px;margin-top:16px;}
+  .sheet-acts .btn{flex:1;text-align:center;padding:12px;}
+  .check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--ink-2);cursor:pointer;}
+  .check input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--ink);flex:0 0 auto;}
+  .check b{display:block;color:var(--ink);font-size:12.5px;}
+  .check small{display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:1px;}
+
+  @media (min-width:900px){
+    .wrap{max-width:1060px;}
+    .grid{
+      grid-template-columns:minmax(0,1fr) 396px;
+      grid-template-areas:"houses receipt" "sim receipt" "order receipt" "compare receipt" "law receipt";
+      align-items:start;gap:16px;
+    }
+    .a-houses{grid-area:houses;} .a-sim{grid-area:sim;} .a-order{grid-area:order;}
+    .a-receipt{grid-area:receipt;} .a-compare{grid-area:compare;} .a-law{grid-area:law;}
+    .a-receipt .panel{position:sticky;top:16px;}
+    .house-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .sheet{left:auto;right:auto;width:520px;margin:0 auto;border-radius:18px;bottom:24px;
+      border:1px solid var(--line);max-height:86vh;transform:translateY(110%);}
+  }
+  @media (max-width:359px){
+    body{font-size:14px;}
+    .stamp{display:none;}
+    .led .v{font-size:12.5px;}
+    .led.total .v{font-size:18px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="kicker"><b>양도소득세</b><span>2026.12 세법 기준</span></div>
+    <h1>내 집 양도세<br>계산기</h1>
+    <p class="lede">집을 팔면 세금이 얼마인지, 순서를 바꾸면 얼마나 줄어드는지 미리 계산해 봐요.</p>
+    <div class="stamp">양도세<span>2026</span></div>
+    <div class="rule"></div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ============ 내 집 ============ -->
+    <section class="panel a-houses">
+      <div class="panel-head">
+        <h2>내 집 <span class="num-tag" id="houseCount"></span></h2>
+        <button class="btn sm" id="addHouseBtn">+ 집 추가</button>
+      </div>
+      <div class="notice" id="exampleNotice" hidden>
+        <p><b>지금 보이는 두 채는 예시예요.</b> 계산 방법을 보여주려고 넣어둔 거라, 금액을 고치거나 지우고 내 집을 넣으면 돼요.</p>
+        <button class="btn sm ghost" id="clearExamples">예시 지우기</button>
+      </div>
+      <div id="houseList"></div>
+    </section>
+
+    <!-- ============ 시뮬레이션 ============ -->
+    <section class="panel a-sim">
+      <div class="panel-head">
+        <h2>매도 시뮬레이션</h2>
+        <span class="num-tag">어떤 조건으로 팔 때</span>
+      </div>
+
+      <div class="field">
+        <span class="label">이 집을 판다면</span>
+        <div class="chips" id="sellPick"></div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="saleDate">매도 예정일 <span class="sub">잔금일 기준</span></label>
+        <input type="date" id="saleDate">
+      </div>
+
+      <div class="field">
+        <span class="label">파는 날 세대가 가진 주택 수</span>
+        <div class="row2">
+          <div class="stepper">
+            <button type="button" id="cntMinus" aria-label="주택 수 줄이기">−</button>
+            <div class="val" id="cntVal">1</div>
+            <button type="button" id="cntPlus" aria-label="주택 수 늘리기">+</button>
+          </div>
+          <span class="auto-note" id="cntNote"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">특례 <span class="sub">해당되면 골라주세요</span></span>
+        <div class="chips" id="specialPick"></div>
+        <p class="legend" id="specialNote"></p>
+      </div>
+    </section>
+
+    <!-- ============ 영수증 ============ -->
+    <section class="panel receipt a-receipt" id="receiptPanel">
+      <div class="panel-head">
+        <h2>계산서</h2>
+        <span class="num-tag" id="receiptDate"></span>
+      </div>
+      <div id="scenarioTag"></div>
+      <div id="receiptBody"></div>
+    </section>
+
+    <!-- ============ 매도 순서 ============ -->
+    <section class="panel a-order">
+      <div class="panel-head">
+        <h2>매도 순서 전략</h2>
+        <span class="num-tag" id="orderTag"></span>
+      </div>
+      <p class="hint">어떤 집부터 팔아야 세금이 가장 적은지, 가능한 순서를 모두 계산해 비교했어요.</p>
+      <div id="orderBody"></div>
+    </section>
+
+    <!-- ============ 비교 ============ -->
+    <section class="panel a-compare">
+      <div class="panel-head">
+        <h2>주택 수별 비교</h2>
+        <span class="num-tag">같은 집, 같은 날</span>
+      </div>
+      <p class="hint">이 집을 <b>몇 채를 가진 채로 파느냐</b>에 따라 세금이 얼마나 달라지는지 비교했어요.</p>
+      <div class="cmp" id="cmpList"></div>
+      <div id="cmpCallout"></div>
+      <div id="timingNote"></div>
+    </section>
+
+    <!-- ============ 세법 ============ -->
+    <section class="panel a-law">
+      <div class="panel-head">
+        <h2>세법 안내</h2>
+        <span class="num-tag">2026.12.05 확인</span>
+      </div>
+
+      <details open>
+        <summary>다주택 중과, 지금은 어떻게 되나요?</summary>
+        <div class="law-body">
+          <p><b>한시 배제는 2026년 5월 9일 양도분으로 끝났어요.</b> 2022.5.10~2026.5.9 동안은 보유 2년 이상 주택을 중과 없이 팔 수 있었지만, 그 뒤로는 다시 중과가 적용돼요.</p>
+          <p><b>중과 대상</b>은 1세대가 2주택 이상을 보유한 상태에서 <b>조정대상지역</b> 주택을 파는 경우예요. 기본세율에 2주택은 <b>+20%p</b>, 3주택 이상은 <b>+30%p</b>를 더하고 <b>장기보유특별공제는 0</b>이에요. 비조정대상지역 주택은 다주택이어도 중과가 없어요.</p>
+          <p>2026년 5월 9일까지 계약(또는 토지거래허가 신청)한 주택은 4~6개월 안에 파는 경우에만 중과를 피할 수 있었고, 이 경과규정도 2026년 11월 9일에 끝났어요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>기본세율 (과세표준 구간)</summary>
+        <div class="law-body">
+          <table>
+            <thead><tr><th>과세표준</th><th>세율</th><th>누진공제</th></tr></thead>
+            <tbody>
+              <tr><td>1,400만원 이하</td><td>6%</td><td>—</td></tr>
+              <tr><td>5,000만원 이하</td><td>15%</td><td>126만원</td></tr>
+              <tr><td>8,800만원 이하</td><td>24%</td><td>576만원</td></tr>
+              <tr><td>1억 5,000만원 이하</td><td>35%</td><td>1,544만원</td></tr>
+              <tr><td>3억원 이하</td><td>38%</td><td>1,994만원</td></tr>
+              <tr><td>5억원 이하</td><td>40%</td><td>2,594만원</td></tr>
+              <tr><td>10억원 이하</td><td>42%</td><td>3,594만원</td></tr>
+              <tr><td>10억원 초과</td><td>45%</td><td>6,594만원</td></tr>
+            </tbody>
+          </table>
+          <p>산출세액 = 과세표준 × 세율 − 누진공제. 여기에 <b>지방소득세 10%</b>가 더 붙어요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>1세대 1주택 비과세와 12억</summary>
+        <div class="law-body">
+          <p><b>보유 2년 이상</b>이면 비과세예요. 다만 <b>살 때 그 집이 조정대상지역</b>이었다면 <b>거주 2년</b>도 채워야 해요(2026년 12월 현재 서울 25개 구 전체가 조정대상지역).</p>
+          <p>양도가액이 <b>12억원을 넘으면</b> 전액 과세가 아니라, 넘는 비율만큼의 차익에만 과세해요.<br>
+          과세 차익 = 양도차익 × (양도가액 − 12억) ÷ 양도가액</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>장기보유특별공제</summary>
+        <div class="law-body">
+          <p><b>3년 이상 보유</b>해야 시작해요. 일반(다주택·비조정지역)은 연 2%씩 <b>최대 30%</b>.</p>
+          <p><b>1세대 1주택</b>은 보유 연 4%(최대 40%) + 거주 연 4%(최대 40%) = <b>최대 80%</b>. 단, <b>거주 2년 이상</b>이어야 이 표를 쓰고, 못 채우면 일반 공제(최대 30%)로 떨어져요.</p>
+          <p>중과 대상 주택은 이 공제를 <b>하나도</b> 못 받아요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>단기 양도 · 기본공제</summary>
+        <div class="law-body">
+          <p>주택을 <b>1년 미만</b> 보유하고 팔면 <b>70%</b>, <b>2년 미만</b>이면 <b>60%</b> 단일세율이에요. 중과와 겹치면 둘 중 <b>큰 세액</b>이 적용돼요.</p>
+          <p>양도소득 기본공제는 <b>연 250만원</b>, 지방소득세는 산출세액의 <b>10%</b>예요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>2026년 12월 2일 국회를 통과한 개정 (시행 전)</summary>
+        <div class="law-body">
+          <p>2026.12.2 본회의에서 통과됐고 <b>아직 공포 전</b>이에요. 이 계산기는 2027·2028년 매도일을 고르면 아래 완화 세율을 반영해요.</p>
+          <p><b>2027년 양도분:</b> 중과 가산 2주택 +5%p · 3주택 +10%p<br>
+          <b>2028년 양도분:</b> +10%p · +15%p<br>
+          → 2029년부터는 다시 +20%p · +30%p예요.</p>
+          <p>완화 대상은 <b>시행령으로 정하는 주택</b>이라 범위가 아직 확정되지 않았어요. 모든 중과 주택에 적용된다고 보면 안 돼요.</p>
+          <p>2026년 5월 10일~12월 31일에 팔고 2027년 1월 1일 이후 예정·확정신고를 하면, 2026년 양도분도 <b>+5%p·+10%p</b>로 계산해요(같은 대상 주택).</p>
+          <p>2027년부터 1세대 1주택(거주 10년 이상·양도가액 30억 이하)은 기본공제가 <b>2,500만원</b>으로 늘어나요. 이 계산기도 2027년 이후 매도·해당 요건이면 반영해요.</p>
+          <p>장기보유특별공제는 2028년부터 거주 중심으로 바뀌어 2029년에는 거주 연 8%만 인정돼요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>이 계산에 안 들어간 것</summary>
+        <div class="law-body">
+          <p>취득세·중개보수 외에 증빙이 필요한 자본적 지출, 감면(고령자·신축 등), 상속·증여 이월과세, 분양권·입주권이 섞인 주택 수 산정, 인구감소지역 등 주택 수 제외 특례, 일시적 2주택의 세부 기한은 반영하지 않았어요.</p>
+          <p>일시적 2주택은 2026.10.1부터 종전주택 처분 기한이 <b>2년</b>(2026.8.4 이후 취득분)으로 줄었어요.</p>
+        </div>
+      </details>
+
+      <p class="foot">
+        <b>참고용이에요.</b> 국세청 기본세율표·소득세법·시행령(2026.12.1 시행본)과 2026.12.2 국회 의결 내용을 2026년 12월 5일에 확인해 만들었어요. 실제 신고 전에는 세무사와 상담하고, 조정대상지역 지정과 보유·거주 기간은 계약 전에 다시 확인해 주세요.
+      </p>
+    </section>
+
+  </div>
+</div>
+
+<!-- ============ 입력 시트 ============ -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <h3 id="sheetTitle">집 추가</h3>
+  <div class="f-grid">
+    <div>
+      <label class="label" for="fAlias">별칭</label>
+      <input type="text" id="fAlias" placeholder="예: 우리 집" autocomplete="off" maxlength="24">
+    </div>
+
+    <div>
+      <label class="label" for="fDate">취득일</label>
+      <input type="date" id="fDate">
+    </div>
+
+    <div>
+      <span class="label">금액 단위</span>
+      <div class="unit" id="unitPick">
+        <button type="button" data-unit="man" class="on">만원</button>
+        <button type="button" data-unit="won">원</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="label" for="fPrice">취득가액 <span class="sub">계약서상 금액</span></label>
+      <div class="money-wrap">
+        <input type="text" id="fPrice" inputmode="numeric" placeholder="0" autocomplete="off">
+        <span id="uPrice">만원</span>
+      </div>
+    </div>
+
+    <div>
+      <label class="label" for="fExp">필요경비 <span class="sub">취득세·중개보수·자본적 지출</span></label>
+      <div class="money-wrap">
+        <input type="text" id="fExp" inputmode="numeric" placeholder="0" autocomplete="off">
+        <span id="uExp">만원</span>
+      </div>
+    </div>
+
+    <div>
+      <label class="label" for="fSale">예상 매도가액</label>
+      <div class="money-wrap">
+        <input type="text" id="fSale" inputmode="numeric" placeholder="0" autocomplete="off">
+        <span id="uSale">만원</span>
+      </div>
+    </div>
+
+    <div>
+      <span class="label">거주 기간 <span class="sub">실제 산 기간</span></span>
+      <div class="f2">
+        <div><input type="text" id="fResY" inputmode="numeric" placeholder="0" aria-label="거주 년"><span class="legend">년</span></div>
+        <div><input type="text" id="fResM" inputmode="numeric" placeholder="0" aria-label="거주 개월"><span class="legend">개월</span></div>
+      </div>
+    </div>
+
+    <div>
+      <span class="label">지역</span>
+      <div class="chips" id="fRegion">
+        <button type="button" class="pick" data-region="regulated">조정대상지역</button>
+        <button type="button" class="pick" data-region="other">그 밖의 지역</button>
+      </div>
+    </div>
+
+    <label class="check" for="fRegAcq">
+      <input type="checkbox" id="fRegAcq">
+      <span>
+        <b>살 때도 조정대상지역이었어요</b>
+        <small>이 경우 비과세를 받으려면 거주 2년이 필요해요.</small>
+      </span>
+    </label>
+
+    <p class="err" id="fErr"></p>
+  </div>
+
+  <div class="sheet-acts">
+    <button class="btn" id="sheetCancel">취소</button>
+    <button class="btn primary" id="sheetSave">저장</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== CALC ENGINE START ===================== */
+var LIMIT = 1200000000;      // 1세대 1주택 고가주택 기준
+var STD_DED = 2500000;       // 양도소득 기본공제 (연)
+var STD_DED_LONG = 25000000; // 2027년 이후 1주택 장기거주 기본공제
+
+var BRACKETS = [
+  [14000000, 0.06, 0],
+  [50000000, 0.15, 1260000],
+  [88000000, 0.24, 5760000],
+  [150000000, 0.35, 15440000],
+  [300000000, 0.38, 19940000],
+  [500000000, 0.40, 25940000],
+  [1000000000, 0.42, 35940000],
+  [Infinity, 0.45, 65940000]
+];
+
+function bracketOf(taxable){
+  for (var i=0;i<BRACKETS.length;i++){
+    if (taxable <= BRACKETS[i][0]) return { rate: BRACKETS[i][1], ded: BRACKETS[i][2] };
+  }
+  return { rate: 0.45, ded: 65940000 };
+}
+
+function toDate(iso){
+  var p = String(iso || '').split('-');
+  var y = parseInt(p[0],10), m = parseInt(p[1],10), d = parseInt(p[2],10);
+  if (!y || !m || !d) return null;
+  return new Date(y, m-1, d);
+}
+function addYears(d, n){
+  var r = new Date(d.getTime());
+  var day = r.getDate();
+  r.setFullYear(r.getFullYear()+n);
+  if (r.getDate() < day) r.setDate(0); // 2/29 등 보정
+  return r;
+}
+function completedYears(fromISO, toISO){
+  var a = toDate(fromISO), b = toDate(toISO);
+  if (!a || !b || b < a) return 0;
+  var y = b.getFullYear() - a.getFullYear();
+  if (b < addYears(a, y)) y--;
+  return Math.max(0, y);
+}
+function monthsBetween(fromISO, toISO){
+  var a = toDate(fromISO), b = toDate(toISO);
+  if (!a || !b || b < a) return 0;
+  var m = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth());
+  if (b.getDate() < a.getDate()) m--;
+  return Math.max(0, m);
+}
+function daysBetween(fromISO, toISO){
+  var a = toDate(fromISO), b = toDate(toISO);
+  if (!a || !b || b < a) return 0;
+  return Math.round((b-a)/86400000);
+}
+
+// 일반 장기보유특별공제 (표1): 3년 6% 부터 연 2%p, 15년 이상 30%
+function generalRate(years){
+  if (years < 3) return 0;
+  return Math.min(30, years * 2) / 100;
+}
+// 1세대 1주택 공제 (표2): 보유 연 4%(최대 40%) + 거주 연 4%(최대 40%)
+function oneRate(years, resMonths){
+  if (years < 3) return 0;
+  if (resMonths < 24) return generalRate(years); // 거주 2년 미만이면 표1
+  var hold = Math.min(10, years) * 4;
+  var live = Math.min(10, Math.floor(resMonths/12)) * 4;
+  return (hold + live) / 100;
+}
+// 중과 가산세율 (양도 연도 기준)
+function surchargeFor(count, saleISO){
+  var y = parseInt(String(saleISO).slice(0,4), 10);
+  var two = 0.20, three = 0.30, eased = false;
+  if (y === 2027){ two = 0.05; three = 0.10; eased = true; }
+  else if (y === 2028){ two = 0.10; three = 0.15; eased = true; }
+  return { add: count >= 3 ? three : two, eased: eased };
+}
+
+/**
+ * o = {acquiredOn, price, expenses, salePrice, residenceMonths,
+ *      region:'regulated'|'other', regulatedAtAcq:bool,
+ *      saleDate, count, special:'none'|'temp2'|'inherit'|'rental'}
+ */
+function calc(o){
+  var saleDate = o.saleDate;
+  var heldYears = completedYears(o.acquiredOn, saleDate);
+  var heldMonths = monthsBetween(o.acquiredOn, saleDate);
+  var heldDays = daysBetween(o.acquiredOn, saleDate);
+  var resMonths = Math.max(0, Math.round(o.residenceMonths || 0));
+  var price = Math.max(0, Math.round(o.salePrice || 0));
+  var cost = Math.max(0, Math.round(o.price || 0));
+  var expenses = Math.max(0, Math.round(o.expenses || 0));
+  var gain = price - cost - expenses;
+
+  var special = o.special || 'none';
+  var count = Math.max(1, Math.round(o.count || 1));
+  var effCount = special === 'inherit' ? Math.max(1, count - 1) : count;
+  var isOne = special === 'temp2' || effCount <= 1;
+  var regulatedSale = o.region === 'regulated';
+  var heavy = !isOne && regulatedSale && special !== 'rental';
+  var sur = heavy ? surchargeFor(effCount, saleDate) : { add: 0, eased: false };
+
+  // 1세대 1주택 비과세 요건
+  var exemptOK = isOne && heldYears >= 2 && (!o.regulatedAtAcq || resMonths >= 24);
+
+  var exempt = false;
+  var ratio = 1;
+  var baseGain = gain;
+  var rate = 0;
+
+  if (gain > 0){
+    if (exemptOK && price <= LIMIT){
+      exempt = true;
+      baseGain = 0;
+    } else if (exemptOK){
+      ratio = (price - LIMIT) / price;
+      baseGain = Math.round(gain * ratio);
+      rate = oneRate(heldYears, resMonths);
+    } else if (!heavy){
+      rate = generalRate(heldYears);
+    }
+  }
+
+  var lthd = baseGain > 0 ? baseGain * rate : 0;
+  var income = Math.max(0, baseGain - lthd);
+
+  var longStay = (String(saleDate) >= '2027-01-01') && isOne && resMonths >= 120 && price <= 3000000000;
+  var std = longStay ? STD_DED_LONG : STD_DED;
+  // 매도 순서 시뮬레이션처럼 같은 해에 여러 건을 파는 경우, 기본공제는 해마다 한 번만
+  if (typeof o.stdOverride === 'number') std = Math.max(0, o.stdOverride);
+  var taxable = exempt ? 0 : Math.max(0, income - std);
+
+  var br = bracketOf(taxable);
+  var ratePct = br.rate + sur.add;
+  var tax = exempt ? 0 : Math.round(taxable * ratePct - br.ded);
+  if (tax < 0) tax = 0;
+
+  var shortRate = null;
+  if (!exempt && heldYears < 2 && taxable > 0){
+    shortRate = (heldDays < 365) ? 0.70 : 0.60;
+    var shortTax = Math.round(taxable * shortRate);
+    if (heavy){ if (shortTax > tax) tax = shortTax; }
+    else { tax = shortTax; }
+  }
+
+  tax = Math.floor(tax / 10) * 10;
+  var local = Math.floor((tax * 0.1) / 10) * 10;
+  var total = tax + local;
+  var net = gain - total;
+
+  return {
+    heldYears: heldYears, heldMonths: heldMonths, heldDays: heldDays, resMonths: resMonths,
+    price: price, cost: cost, expenses: expenses, gain: gain,
+    exemptOK: exemptOK, exempt: exempt, ratio: ratio, baseGain: baseGain, rate: rate,
+    lthd: lthd, income: income, std: std, longStay: longStay, taxable: taxable,
+    bracketRate: br.rate, deduction: br.ded, add: sur.add, ratePct: ratePct, eased: sur.eased,
+    heavy: heavy, shortRate: shortRate, tax: tax, local: local, total: total, net: net,
+    count: count, effCount: effCount, isOne: isOne, special: special
+  };
+}
+
+/* ---------- 매도 순서 시뮬레이션 ----------
+ * 여러 채를 한 채씩 순서대로 팔아보며 순서별 총 세금을 비교한다.
+ * 첫 매도는 opt.saleDate, i번째 매도는 opt.saleDate + gapMonths×i.
+ * i번째 매도 시점에 세대가 가진 주택 수는 (n − i)채다.
+ */
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function isoOf(d){
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+}
+function stepDate(baseISO, gapMonths, i){
+  var d = toDate(baseISO);
+  if (!d) return baseISO;
+  var t = new Date(d.getFullYear(), d.getMonth() + (gapMonths || 0) * i, d.getDate());
+  if (t.getDate() < d.getDate()) t.setDate(0);
+  return isoOf(t);
+}
+function permutations(arr){
+  if (arr.length <= 1) return [arr.slice()];
+  var out = [];
+  for (var i=0;i<arr.length;i++){
+    var rest = arr.slice(0,i).concat(arr.slice(i+1));
+    var sub = permutations(rest);
+    for (var j=0;j<sub.length;j++) out.push([arr[i]].concat(sub[j]));
+  }
+  return out;
+}
+function gainOf(h){ return (h.salePrice || 0) - (h.price || 0) - (h.expenses || 0); }
+function orderCandidates(houses){
+  if (houses.length <= 6) return permutations(houses);
+  // 7채 이상이면 차익 순 정리와 역순, 각 집을 마지막에 두는 대표 순서만
+  var sorted = houses.slice().sort(function(a,b){ return gainOf(a) - gainOf(b); });
+  var out = [];
+  houses.forEach(function(h){
+    var rest = sorted.filter(function(x){ return x !== h; });
+    out.push(rest.concat([h]));
+    out.push(rest.slice().reverse().concat([h]));
+  });
+  return out;
+}
+function simulateOrder(order, opt){
+  opt = opt || {};
+  var n = order.length;
+  var gap = (opt.gapMonths === undefined) ? 1 : opt.gapMonths;
+  var base = opt.saleDate;
+  var usedYear = {};
+  var steps = [], totalTax = 0, totalGain = 0, totalNet = 0, totalLthd = 0;
+  for (var i=0;i<n;i++){
+    var h = order[i];
+    var date = stepDate(base, gap, i);
+    var year = String(date).slice(0,4);
+    var stdOverride = usedYear[year] ? 0 : undefined;
+    usedYear[year] = true;
+    var d = calc({
+      acquiredOn: h.acquiredOn, price: h.price, expenses: h.expenses || 0,
+      salePrice: h.salePrice, residenceMonths: h.residenceMonths || 0,
+      region: h.region, regulatedAtAcq: !!h.regulatedAtAcq,
+      saleDate: date, count: n - i, special: 'none', stdOverride: stdOverride
+    });
+    steps.push({ h: h, date: date, count: n - i, d: d });
+    totalTax += d.total; totalGain += d.gain; totalNet += d.net; totalLthd += d.lthd;
+  }
+  return { order: order, steps: steps, totalTax: totalTax, totalGain: totalGain,
+    totalNet: totalNet, totalLthd: totalLthd };
+}
+function rankOrders(houses, opt){
+  var list = orderCandidates(houses).map(function(o){ return simulateOrder(o, opt); });
+  list.sort(function(a,b){ return (a.totalTax - b.totalTax) || (b.totalNet - a.totalNet); });
+  return list;
+}
+
+if (typeof module !== 'undefined' && module.exports){
+  module.exports = { calc: calc, bracketOf: bracketOf, completedYears: completedYears,
+    monthsBetween: monthsBetween, daysBetween: daysBetween, generalRate: generalRate,
+    oneRate: oneRate, surchargeFor: surchargeFor, LIMIT: LIMIT,
+    stepDate: stepDate, permutations: permutations, orderCandidates: orderCandidates,
+    simulateOrder: simulateOrder, rankOrders: rankOrders };
+}
+/* ===================== CALC ENGINE END ===================== */
+
+/* ===================== STORAGE ===================== */
+var KEY_INDEX = 'cgt.index.v1';
+var KEY_HOUSE = 'cgt.house.v1.';
+var KEY_SIM = 'cgt.sim.v1';
+var KEY_ORDER = 'cgt.order.v1';
+var GAPS = [1, 3, 6];
+
+function readJSON(key, fallback){
+  try{
+    var raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    return JSON.parse(raw);
+  }catch(e){ return fallback; }
+}
+function writeJSON(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+}
+
+/* ===================== STATE ===================== */
+var state = {
+  houses: [],
+  sim: { houseId: null, saleDate: '', count: null, special: 'none' },
+  orderGap: 1,
+  seeded: false,
+  armDelete: null
+};
+
+var SPECIALS = [
+  { key:'none',    label:'해당 없음', note:'특례 없이 일반 규정으로 계산해요.' },
+  { key:'temp2',   label:'일시적 2주택', note:'새 집을 사고 종전 집을 파는 경우예요. 요건을 채우면 종전 집은 1주택으로 봐요(2026.10.1부터 처분 기한 2년).' },
+  { key:'inherit', label:'상속주택', note:'요건을 갖춘 상속주택은 주택 수에서 빼고 계산해요. 파는 집이 상속주택이면 해당 없음으로 두세요.' },
+  { key:'rental',  label:'임대주택', note:'등록 임대주택 등 중과 배제 요건을 채운 경우예요. 중과는 없지만 1주택 비과세와는 별개예요.' }
+];
+
+function todayISO(){
+  var d = new Date();
+  var m = String(d.getMonth()+1).padStart(2,'0');
+  var day = String(d.getDate()).padStart(2,'0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+function uid(){
+  return 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+/* ===================== LOAD ===================== */
+function load(){
+  var index = readJSON(KEY_INDEX, null);
+  if (index === null){
+    seedExamples();
+    index = readJSON(KEY_INDEX, []);
+  }
+  state.houses = (index || []).map(function(id){
+    var h = readJSON(KEY_HOUSE + id, null);
+    if (h) h.id = id;
+    return h;
+  }).filter(Boolean);
+
+  state.sim = Object.assign({ houseId:null, saleDate:'', count:null, special:'none' }, readJSON(KEY_SIM, {}));
+  if (!state.sim.saleDate) state.sim.saleDate = todayISO();
+  if (!state.houses.some(function(h){ return h.id === state.sim.houseId; })){
+    state.sim.houseId = state.houses.length ? state.houses[0].id : null;
+  }
+  if (state.sim.count !== null && (!(state.sim.count >= 1) || state.sim.count > 20)) state.sim.count = null;
+  if (!SPECIALS.some(function(s){ return s.key === state.sim.special; })) state.sim.special = 'none';
+
+  var ord = readJSON(KEY_ORDER, null);
+  state.orderGap = (ord && GAPS.indexOf(ord.gap) >= 0) ? ord.gap : 1;
+}
+
+function seedExamples(){
+  var a = {
+    alias:'예시 아파트 A', acquiredOn:'2016-06-20', price:580000000, expenses:20000000,
+    salePrice:1550000000, residenceMonths:108, region:'regulated', regulatedAtAcq:true, isExample:true
+  };
+  var b = {
+    alias:'예시 주택 B', acquiredOn:'2021-03-15', price:240000000, expenses:8000000,
+    salePrice:330000000, residenceMonths:0, region:'other', regulatedAtAcq:false, isExample:true
+  };
+  var ids = [];
+  [a,b].forEach(function(h){
+    var id = uid();
+    h.id = id;
+    writeJSON(KEY_HOUSE + id, h);
+    ids.push(id);
+  });
+  writeJSON(KEY_INDEX, ids);
+  writeJSON(KEY_SIM, { houseId: ids[0], saleDate: todayISO(), count: null, special: 'none' });
+}
+
+function saveHouse(h){
+  var copy = {};
+  Object.keys(h).forEach(function(k){ copy[k] = h[k]; });
+  writeJSON(KEY_HOUSE + h.id, copy);
+  var ids = state.houses.map(function(x){ return x.id; });
+  if (ids.indexOf(h.id) === -1) ids.push(h.id);
+  writeJSON(KEY_INDEX, ids);
+}
+function removeHouse(id){
+  try{ localStorage.removeItem(KEY_HOUSE + id); }catch(e){}
+  state.houses = state.houses.filter(function(h){ return h.id !== id; });
+  var ids = state.houses.map(function(h){ return h.id; });
+  writeJSON(KEY_INDEX, ids);
+}
+function saveSim(){
+  writeJSON(KEY_SIM, { houseId: state.sim.houseId, saleDate: state.sim.saleDate,
+    count: state.sim.count, special: state.sim.special });
+}
+function saveOrder(){ writeJSON(KEY_ORDER, { gap: state.orderGap }); }
+
+/* ===================== FORMAT ===================== */
+function won(n){
+  n = Math.round(n || 0);
+  if (!n) return '0원';
+  var sign = n < 0 ? '−' : '';
+  n = Math.abs(n);
+  var eok = Math.floor(n / 100000000);
+  var man = Math.floor((n % 100000000) / 10000);
+  var rest = n % 10000;
+  var out = '';
+  if (eok) out += eok + '억 ';
+  if (man) out += man.toLocaleString('ko-KR') + '만 ';
+  if (rest) out += rest.toLocaleString('ko-KR') + '원';
+  if (rest) return sign + out.replace(/\s+$/, '');
+  return sign + out.trim() + '원';
+}
+function wonShort(n){
+  n = Math.round(n || 0);
+  if (n === 0) return '';
+  return n.toLocaleString('ko-KR') + '원';
+}
+function pct(v){
+  var p = Math.round(v * 1000) / 10;
+  return (p % 1 === 0 ? p.toFixed(0) : p.toFixed(1)) + '%';
+}
+function dateKo(iso){
+  if (!iso) return '—';
+  var p = iso.split('-');
+  return p[0] + '.' + p[1] + '.' + p[2];
+}
+function periodKo(months){
+  if (!months) return '0개월';
+  var y = Math.floor(months/12), m = months % 12;
+  if (!y) return m + '개월';
+  return y + '년' + (m ? ' ' + m + '개월' : '');
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+  });
+}
+
+/* ===================== RENDER: HOUSES ===================== */
+var $ = function(sel){ return document.querySelector(sel); };
+var $$ = function(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+function renderHouses(){
+  var list = $('#houseList');
+  $('#houseCount').textContent = state.houses.length ? state.houses.length + '채' : '';
+  var hasExample = state.houses.some(function(h){ return h.isExample; });
+  $('#exampleNotice').hidden = !hasExample;
+
+  if (!state.houses.length){
+    list.innerHTML = '<p class="empty">아직 등록한 집이 없어요.<br>아래 <b>+ 집 추가</b>로 우리 집을 넣어주세요.</p>';
+    return;
+  }
+
+  list.innerHTML = state.houses.map(function(h){
+    var sel = h.id === state.sim.houseId;
+    var regChip = h.region === 'regulated'
+      ? '<span class="chip reg">조정대상</span>'
+      : '<span class="chip oute">그 밖의 지역</span>';
+    var exChip = h.isExample ? '<span class="chip ex">예시</span>' : '';
+    var armed = state.armDelete === h.id;
+    return '' +
+      '<div class="house' + (sel ? ' is-sel' : '') + '" data-id="' + h.id + '">' +
+      '<div class="house-top">' +
+        '<span class="house-name">' + esc(h.alias || '이름 없는 집') + '</span>' +
+        exChip + regChip +
+        (sel ? '<span class="chip sel">계산 중</span>' : '') +
+      '</div>' +
+      '<dl class="house-grid">' +
+        '<div class="kv"><dt>취득일</dt><dd>' + dateKo(h.acquiredOn) + '</dd></div>' +
+        '<div class="kv"><dt>취득가</dt><dd>' + won(h.price) + '</dd></div>' +
+        '<div class="kv"><dt>매도 예상</dt><dd>' + won(h.salePrice) + '</dd></div>' +
+        '<div class="kv"><dt>필요경비</dt><dd>' + won(h.expenses || 0) + '</dd></div>' +
+        '<div class="kv"><dt>거주</dt><dd>' + periodKo(h.residenceMonths || 0) + '</dd></div>' +
+        '<div class="kv"><dt>살 때 지역</dt><dd>' + (h.regulatedAtAcq ? '조정대상' : '해당 없음') + '</dd></div>' +
+      '</dl>' +
+      '<div class="house-acts">' +
+        '<button class="btn sm' + (sel ? ' primary' : '') + '" data-act="select">' + (sel ? '이 집으로 계산 중' : '이 집을 판다면') + '</button>' +
+        '<button class="btn sm ghost" data-act="edit">수정</button>' +
+        '<button class="btn sm ghost' + (armed ? ' danger' : '') + '" data-act="del">' + (armed ? '정말 삭제?' : '삭제') + '</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ===================== RENDER: SIM ===================== */
+function houseById(id){
+  for (var i=0;i<state.houses.length;i++) if (state.houses[i].id === id) return state.houses[i];
+  return null;
+}
+function currentHouse(){ return houseById(state.sim.houseId) || state.houses[0] || null; }
+function autoCount(){ return Math.max(1, state.houses.length); }
+function simCount(){ return state.sim.count === null ? autoCount() : state.sim.count; }
+
+function renderSim(){
+  var pick = $('#sellPick');
+  if (!state.houses.length){
+    pick.innerHTML = '<span class="auto-note">먼저 집을 등록해 주세요.</span>';
+  } else {
+    pick.innerHTML = state.houses.map(function(h){
+      return '<button class="pick' + (h.id === state.sim.houseId ? ' on' : '') + '" data-sell="' + h.id + '">' + esc(h.alias || '이름 없는 집') + '</button>';
+    }).join('');
+  }
+  $('#saleDate').value = state.sim.saleDate || todayISO();
+  $('#cntVal').textContent = simCount();
+  var note = state.sim.count === null
+    ? '등록된 집 <b>' + autoCount() + '채</b> 자동 반영'
+    : '직접 입력 <b>' + simCount() + '채</b> · <button type="button" class="linkbtn" data-auto="1">자동으로</button>';
+  $('#cntNote').innerHTML = note;
+
+  $('#specialPick').innerHTML = SPECIALS.map(function(s){
+    return '<button class="pick' + (state.sim.special === s.key ? ' on' : '') + '" data-special="' + s.key + '">' + s.label + '</button>';
+  }).join('');
+  var sp = SPECIALS.filter(function(s){ return s.key === state.sim.special; })[0] || SPECIALS[0];
+  $('#specialNote').textContent = sp.note;
+}
+
+/* ===================== RENDER: RECEIPT ===================== */
+function scenario(d){
+  var h = currentHouse();
+  return calc({
+    acquiredOn: h.acquiredOn, price: h.price, expenses: h.expenses || 0,
+    salePrice: h.salePrice, residenceMonths: h.residenceMonths || 0,
+    region: h.region, regulatedAtAcq: !!h.regulatedAtAcq,
+    saleDate: state.sim.saleDate, count: simCount(), special: state.sim.special
+  });
+}
+
+function renderReceipt(){
+  var body = $('#receiptBody');
+  var tag = $('#scenarioTag');
+  var h = currentHouse();
+  $('#receiptDate').textContent = dateKo(state.sim.saleDate);
+
+  if (!h){
+    tag.innerHTML = '';
+    body.innerHTML = '<p class="hint" style="margin:0">집을 등록하면 계산서가 나와요.</p>';
+    return;
+  }
+
+  var d = scenario(h);
+  var tagClass = d.exempt ? 'calm' : (d.heavy ? '' : 'mid');
+  var tagText;
+  if (d.exempt) tagText = '1세대 1주택 · 전액 비과세';
+  else if (d.heavy) tagText = (d.effCount >= 3 ? '3주택 이상 중과 ' : '2주택 중과 ') + '+' + pct(d.add).replace('%','') + '%p';
+  else if (d.exemptOK) tagText = '1세대 1주택 · 12억 초과 부분 과세';
+  else if (d.isOne) tagText = '1주택 · 비과세 요건 미충족';
+  else tagText = '다주택 · 기본세율';
+  if (d.eased) tagText += ' · 2027~28 완화';
+  tag.innerHTML = '<span class="scenario ' + tagClass + '">' + esc(tagText) + '</span>';
+
+  if (d.gain <= 0){
+    body.innerHTML = '<div class="ledger">' +
+      row('양도가액', won(d.price)) +
+      row('취득가액 + 필요경비', won(d.cost + d.expenses), true) +
+      row('양도차익', won(d.gain), false, true) +
+      '</div><div class="why">차익이 없어서 낼 세금이 없어요. (양도가액이 취득가액과 필요경비를 넘지 않아요)</div>';
+    return;
+  }
+
+  var html = '<div class="ledger">';
+  html += row('양도가액', won(d.price));
+  html += row('취득가액', '− ' + won(d.cost));
+  html += row('필요경비', '− ' + won(d.expenses));
+  html += row('양도차익', won(d.gain), true);
+
+  if (d.exempt){
+    html += row('1세대 1주택 비과세', '전액', false, false, '12억원 이하 · 보유 2년 이상');
+    html += '</div>';
+    html += '<div class="led total"><span class="k">낼 세금</span><span class="d"></span><span class="v zero">0원</span></div>';
+    html += '<div class="why"><b>비과세예요.</b> 1세대 1주택 요건(보유 2년 이상' +
+      (h.regulatedAtAcq ? ' · 거주 2년 이상' : '') + ')을 채우고 양도가액이 12억원 이하라서 양도소득세가 없어요.</div>';
+    html += '<div class="tear"></div>';
+    html += '<div class="led strong" style="border-bottom:0"><span class="k">세금 빼고 남는 차익</span><span class="d"></span><span class="v">' + won(d.net) + '</span></div>';
+    body.innerHTML = html;
+    return;
+  }
+
+  if (d.exemptOK && d.ratio < 1){
+    html += row('12억 초과분 안분', pct(d.ratio) + ' 적용', false, false,
+      '양도가액 ' + won(d.price) + ' 중 12억 초과분');
+  }
+  if (d.heavy){
+    html += row('장기보유특별공제', '없음', false, false, '중과 대상은 공제 배제');
+  } else {
+    html += row('장기보유특별공제', '− ' + won(d.lthd), false, false, pct(d.rate) + ' · ' + d.heldYears + '년 보유');
+  }
+  html += row('양도소득금액', won(d.income), true);
+  html += row('기본공제', '− ' + won(d.std), false, false, d.longStay ? '장기거주 1주택 2,500만원' : '연 250만원');
+  html += row('과세표준', won(d.taxable), true);
+  if (d.shortRate && !d.heavy){
+    html += row('세율', pct(d.shortRate), false, false, '보유 2년 미만 단기세율');
+  } else {
+    html += row('세율', pct(d.ratePct) + (d.add ? ' (기본 ' + pct(d.bracketRate) + ' + ' + pct(d.add) + ')' : ''),
+      false, false, '누진공제 ' + won(d.deduction));
+  }
+  if (d.shortRate && d.heavy){
+    html += row('단기양도 세율 비교', pct(d.shortRate), false, false, '중과 세액과 큰 쪽 적용');
+  }
+  html += row('산출세액', won(d.tax), true);
+  html += row('지방소득세', '+ ' + won(d.local), false, false, '산출세액의 10%');
+  html += '</div>';
+
+  html += '<div class="led total"><span class="k">총 낼 세금</span><span class="d"></span><span class="v">' + won(d.total) + '</span></div>';
+  html += '<div class="exact">' + wonShort(d.total) + '</div>';
+
+  var why = [];
+  if (d.heavy){
+    why.push('<b>' + d.effCount + '주택 중과</b>가 붙었어요. 조정대상지역 주택을 2주택 이상 보유한 채 팔면 기본세율에 ' + pct(d.add) + 'p가 더해지고, 장기보유특별공제도 받지 못해요.');
+  } else if (d.exemptOK){
+    why.push('<b>1세대 1주택</b>이지만 양도가액이 12억원을 넘어, 넘는 비율(' + pct(d.ratio) + ')만큼의 차익에만 세금이 붙어요.');
+  } else if (d.isOne){
+    why.push('<b>비과세 요건을 못 채웠어요.</b> 보유 ' + d.heldYears + '년' +
+      (h.regulatedAtAcq ? ' · 거주 ' + periodKo(d.resMonths) : '') +
+      ' — 1세대 1주택 비과세는 보유 2년' + (h.regulatedAtAcq ? '과 거주 2년' : '') + '이 필요해요.');
+  } else if (h.region !== 'regulated'){
+    why.push('이 집은 <b>조정대상지역이 아니라</b> 다주택이어도 중과가 없어요. 기본세율과 일반 장기보유특별공제(' + pct(d.rate) + ')가 적용돼요.');
+  } else if (d.special === 'rental'){
+    why.push('<b>임대주택 중과 배제</b>를 골라 중과 없이 계산했어요. 요건(등록·임대기간 등)은 별도로 확인해 주세요.');
+  }
+  if (d.shortRate) why.push('보유 2년 미만이라 <b>' + pct(d.shortRate) + '</b> 단기세율과 비교해 더 큰 세액을 썼어요.');
+  if (d.eased) why.push('2027~2028년 양도분에 한해 중과 가산이 낮아진 개정(2026.12.2 국회 통과)을 반영했어요. 대상은 시행령으로 정하는 주택이라 다를 수 있어요.');
+  html += '<div class="why">' + why.join('<br>') + '</div>';
+
+  html += '<div class="tear"></div>';
+  html += '<div class="led strong" style="border-bottom:0"><span class="k">세금 빼고 남는 차익</span><span class="d"></span><span class="v">' + won(d.net) + '</span></div>';
+  html += '<div class="exact">' + wonShort(d.net) + '</div>';
+
+  body.innerHTML = html;
+}
+
+function row(k, v, strong, top, note){
+  return '<div class="led' + (strong ? ' strong' : '') + (top ? ' top' : '') + '">' +
+    '<span class="k">' + esc(k) + (note ? '<small>' + esc(note) + '</small>' : '') + '</span>' +
+    '<span class="d"></span>' +
+    '<span class="v">' + esc(v) + '</span>' +
+  '</div>';
+}
+
+/* ===================== RENDER: COMPARE ===================== */
+function compareRow(h, n, label, sublabel){
+  var d = calc({
+    acquiredOn: h.acquiredOn, price: h.price, expenses: h.expenses || 0,
+    salePrice: h.salePrice, residenceMonths: h.residenceMonths || 0,
+    region: h.region, regulatedAtAcq: !!h.regulatedAtAcq,
+    saleDate: state.sim.saleDate, count: n, special: 'none'
+  });
+  return { n: n, label: label, sublabel: sublabel, d: d };
+}
+
+function renderCompare(){
+  var h = currentHouse();
+  var list = $('#cmpList');
+  var callout = $('#cmpCallout');
+  var timing = $('#timingNote');
+  if (!h){
+    list.innerHTML = '<p class="hint" style="margin:0">집을 등록하면 비교가 나와요.</p>';
+    callout.innerHTML = '';
+    timing.innerHTML = '';
+    return;
+  }
+
+  var rows = [
+    compareRow(h, 1, '1채만 남기고 판다면', '1세대 1주택'),
+    compareRow(h, 2, '2채 보유 중 판다면', '2주택'),
+    compareRow(h, 3, '3채 이상 보유 중 판다면', '3주택 이상')
+  ];
+  var max = rows.reduce(function(m, r){ return Math.max(m, r.d.total); }, 0) || 1;
+  var cur = scenario(h);
+  var curN = cur.effCount;
+
+  list.innerHTML = rows.map(function(r){
+    var now = (r.n === 1 && curN <= 1) || (r.n === 2 && curN === 2) || (r.n === 3 && curN >= 3);
+    var amount = r.d.exempt ? '0원' : won(r.d.total);
+    var width = Math.max(2, Math.round((r.d.total / max) * 100));
+    var sub;
+    if (r.d.exempt) sub = '세금 없음';
+    else if (r.n === 1 && r.d.exemptOK) sub = '12억 초과 부분만 과세';
+    else if (r.d.heavy) sub = '가산 ' + pct(r.d.add) + 'p · 공제 없음';
+    else if (r.n === 1) sub = '비과세 요건 미충족';
+    else sub = h.region !== 'regulated' ? '중과 없음' : '기본세율';
+    return '<div class="cmp-row' + (now ? ' now' : '') + (r.d.exempt ? ' good' : '') + '">' +
+      '<div class="cmp-top">' +
+        '<span class="cmp-name">' + esc(r.label) + '<em>' + esc(r.sublabel) + '</em></span>' +
+        '<span class="cmp-amt">' + amount + '</span>' +
+      '</div>' +
+      '<div class="cmp-bar"><i style="width:' + width + '%"></i></div>' +
+      '<div class="cmp-sub">' + (now ? '<b style="color:var(--ink)">지금</b> · ' : '') + esc(sub) + ' · 세후 차익 ' + won(r.d.net) + '</div>' +
+    '</div>';
+  }).join('');
+
+  // 절세 포인트
+  var best = rows.reduce(function(a, b){ return a.d.total <= b.d.total ? a : b; });
+  var diff = cur.total - best.d.total;
+  var msg = '';
+  if (diff > 10000){
+    msg = '<p><b>' + (curN >= 2 ? curN + '주택으로' : '지금') + ' 팔면 ' + won(cur.total) + '</b>, ' +
+      best.label.replace('판다면','팔면') + ' <b>' + won(best.d.total) + '</b> — <b>' + won(diff) + '</b> 차이예요.</p>';
+    if (h.region === 'regulated' && curN >= 2){
+      msg += '<p>중과는 <b>파는 날의 주택 수</b>로 정해져요. 다른 집을 먼저 정리해서 이 집을 1채로 만들고 파는 쪽이 유리해요. (다른 집을 팔 때 드는 세금은 따로 계산해야 해요.)</p>';
+    }
+  } else if (curN <= 1 && cur.exempt){
+    msg = '<p>지금이 <b>가장 유리한 조건</b>이에요. 1세대 1주택 비과세로 세금이 없어요.</p>';
+  } else if (h.region !== 'regulated'){
+    msg = '<p>이 집은 조정대상지역이 아니라서 <b>주택 수와 상관없이 중과가 없어요.</b> 주택 수보다 보유·거주 기간이 세금을 더 크게 바꿔요.</p>';
+  } else {
+    msg = '<p>세금 차이가 크지 않아요. 보유·거주 기간을 늘리면 장기보유특별공제가 커져요.</p>';
+  }
+  var cls = (diff > 10000) ? 'callout warn' : 'callout';
+  callout.innerHTML = '<div class="' + cls + '">' + msg + '</div>';
+
+  // 시점 비교
+  var y = parseInt(String(state.sim.saleDate).slice(0,4), 10);
+  if (h.region === 'regulated' && curN >= 2){
+    var t27 = calc({ acquiredOn:h.acquiredOn, price:h.price, expenses:h.expenses||0, salePrice:h.salePrice,
+      residenceMonths:h.residenceMonths||0, region:h.region, regulatedAtAcq:!!h.regulatedAtAcq,
+      saleDate:'2027-06-30', count:curN, special:state.sim.special });
+    var t28 = calc({ acquiredOn:h.acquiredOn, price:h.price, expenses:h.expenses||0, salePrice:h.salePrice,
+      residenceMonths:h.residenceMonths||0, region:h.region, regulatedAtAcq:!!h.regulatedAtAcq,
+      saleDate:'2028-06-30', count:curN, special:state.sim.special });
+    if (y <= 2026){
+      timing.innerHTML = '<div class="callout" style="margin-top:8px;background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 25%,transparent)">' +
+        '<p><b style="color:var(--accent)">2027년까지 기다리면?</b> 중과 가산이 ' + pct(t27.add) + 'p로 낮아져 ' + won(t27.total) +
+        ' (지금보다 ' + won(cur.total - t27.total) + ' 적어요). 2028년이면 ' + won(t28.total) + '.</p>' +
+        '<p style="font-size:11px;color:var(--muted)">2026.12.2 국회 통과 · 공포 전. 대상은 시행령으로 정하는 주택이라 모두에게 적용되지는 않아요.</p>' +
+        '<p style="font-size:11px;color:var(--muted)">2026년 12월 31일까지 팔고 2027년에 신고해도 같은 완화 세율을 받을 수 있어요(대상 주택 한정).</p></div>';
+    } else {
+      timing.innerHTML = '';
+    }
+  } else {
+    timing.innerHTML = '';
+  }
+}
+
+/* ===================== RENDER: SALE ORDER ===================== */
+function aliasOf(h){ return esc(h.alias || '이름 없는 집'); }
+
+function orderReason(best, list, n){
+  var save = list[list.length - 1].totalTax - best.totalTax;
+  if (save < 1000){
+    return '어느 순서로 팔아도 총 세금이 거의 같아요. 순서보다 <b>보유·거주 기간</b>과 <b>매도 시점</b>이 세금을 더 크게 바꿔요.';
+  }
+  var lastStep = best.steps[best.steps.length - 1];
+  var lastH = lastStep.h;
+  var lastD = lastStep.d;
+  var asMany = calc({
+    acquiredOn: lastH.acquiredOn, price: lastH.price, expenses: lastH.expenses || 0,
+    salePrice: lastH.salePrice, residenceMonths: lastH.residenceMonths || 0,
+    region: lastH.region, regulatedAtAcq: !!lastH.regulatedAtAcq,
+    saleDate: lastStep.date, count: n, special: 'none'
+  });
+  var diff = asMany.total - lastD.total;
+  var name = aliasOf(lastH);
+  var parts = [];
+
+  if (lastD.exempt){
+    parts.push('<b>' + name + '</b>를 마지막 1주택으로 남겨 <b>세금 0원(1세대 1주택 비과세)</b>으로 정리하는 순서예요.' +
+      (diff > 0 ? ' 같은 집을 ' + n + '주택으로 함께 팔면 ' + won(asMany.total) + '이라 <b>' + won(diff) + '</b> 더 내요.' : ''));
+  } else if (diff > 0){
+    var why = lastH.region === 'regulated'
+      ? ' 조정대상지역 주택이라 다주택으로 팔면 중과 가산에 장기보유특별공제까지 배제되는데, 1주택으로 파는 마지막에 두면 그 부담이 사라져요.'
+      : ' 다주택으로 팔 때보다 1주택 기준으로 팔 때 장기보유특별공제를 그대로 받아요.';
+    parts.push('<b>' + name + '</b>를 마지막에 남겨 1주택으로 팔면 <b>' + won(diff) + '</b> 아끼요.' + why);
+  } else {
+    parts.push('<b>' + name + '</b>를 마지막에 두는 순서가 가장 유리해요. 차익이 작은 집부터 정리하면 다주택 중과에 걸리는 금액이 줄어들어요.');
+  }
+
+  if (list.length > 1){
+    var d2 = list[1].totalTax - best.totalTax;
+    if (d2 > 0 && d2 < 1000000){
+      parts.push('2순위 순서와는 <b>' + won(d2) + '</b> 차이라 어느 쪽이어도 괜찮아요.');
+    }
+  }
+  return parts.join(' ');
+}
+
+function renderOrder(){
+  var body = $('#orderBody');
+  var n = state.houses.length;
+
+  if (n < 2){
+    $('#orderTag').textContent = n ? '1채' : '';
+    body.innerHTML = '<p class="empty">집을 <b>2채 이상</b> 등록하면 매도 순서별 총 세금과 추천 순서를 바로 계산해 드려요.</p>' +
+      '<div style="text-align:center"><button class="btn sm primary" data-add="1">+ 집 추가하기</button></div>';
+    return;
+  }
+
+  var gap = state.orderGap;
+  var list = rankOrders(state.houses, { saleDate: state.sim.saleDate, gapMonths: gap });
+  $('#orderTag').textContent = n + '채 · ' + list.length + '가지 순서';
+
+  var best = list[0];
+  var worst = list[list.length - 1];
+  var save = Math.max(0, worst.totalTax - best.totalTax);
+  var html = '';
+
+  // 매도 간격
+  html += '<div class="field"><span class="label">매도 간격 <span class="sub">첫 매도는 위 ‘매도 예정일’</span></span><div class="chips">' +
+    GAPS.map(function(g){
+      return '<button class="pick' + (g === gap ? ' on' : '') + '" data-gap="' + g + '">' + g + '개월</button>';
+    }).join('') + '</div></div>';
+
+  // 추천 순서
+  html += '<div class="ord-best">';
+  html += '<div class="ord-best-top"><span class="ord-badge">추천 전략</span>' +
+    '<span class="ord-best-amt">' + won(best.totalTax) + '</span></div>';
+  html += '<p class="ord-best-cap">총 세금을 제일 적게 내는 순서예요</p>';
+  html += '<ol class="ord-steps">' + best.steps.map(function(s, i){
+    var tag = s.d.exempt ? ' · 1세대 1주택 비과세'
+      : (s.d.heavy ? ' · 중과 +' + pct(s.d.add) + 'p' : '');
+    return '<li><div class="ord-step-top">' +
+      '<span class="sn">' + (i + 1) + '번째</span>' +
+      '<span class="nm">' + aliasOf(s.h) + '</span>' +
+      '<span class="tv">' + won(s.d.total) + '</span>' +
+      '</div><div class="ord-step-sub">' + (s.count > 1 ? s.count + '채 보유 중 매도' : '1주택 상태에서 매도') +
+      ' · ' + dateKo(s.date) + tag + '</div></li>';
+  }).join('') + '</ol>';
+
+  html += '<div class="ledger" style="margin-top:10px">';
+  html += row('총 예상 납부세액', won(best.totalTax), true);
+  html += row('세후 실수령 합계', won(best.totalNet), false, false, '차익 ' + won(best.totalGain) + ' − 세금');
+  if (save > 0){
+    html += '<div class="led"><span class="k">가장 불리한 순서보다</span><span class="d"></span>' +
+      '<span class="v" style="color:var(--good)">−' + won(save) + '</span></div>';
+  }
+  html += '</div></div>';
+
+  html += '<div class="why">' + orderReason(best, list, n) + '</div>';
+
+  // 다른 순서
+  var others = list.slice(1);
+  if (others.length){
+    var shown = others.length <= 5 ? others : others.slice(0, 3).concat([others[others.length - 1]]);
+    html += '<div class="ord-others"><p class="label">다른 순서 (' + others.length + '가지)</p>';
+    html += shown.map(function(o){
+      var rank = list.indexOf(o) + 1;
+      var extra = o.totalTax - best.totalTax;
+      var line = o.order.map(aliasOf).join(' <span class="ar">→</span> ');
+      return '<div class="ord-row' + (o === worst ? ' worst' : '') + '">' +
+        '<span class="ord-rank">' + rank + '</span>' +
+        '<span class="ord-body"><span class="ord-line">' + line + '</span>' +
+        (extra > 0 ? '<span class="ord-gap">추천보다 +' + won(extra) + ' 더</span>'
+                   : '<span class="ord-gap">같은 세금</span>') + '</span></div>';
+    }).join('');
+    if (shown.length < others.length){
+      html += '<p class="legend">' + others.length + '가지 중 세금이 낮은 순서와 가장 높은 순서만 보여 드려요.</p>';
+    }
+    html += '</div>';
+  }
+
+  // 가정
+  var lastDate = stepDate(state.sim.saleDate, gap, n - 1);
+  var crossYear = String(lastDate).slice(0, 4) !== String(state.sim.saleDate).slice(0, 4);
+  html += '<div class="ord-assume"><b>이렇게 계산했어요</b><br>' +
+    '· 첫 매도일 <b>' + dateKo(state.sim.saleDate) + '</b>, 다음 매도는 <b>' + gap + '개월</b> 간격(' + dateKo(lastDate) + '에 마지막 매도)<br>' +
+    '· 매도할 때마다 주택 수가 한 채씩 줄어 마지막 집은 <b>1주택</b>으로 계산<br>' +
+    '· 마지막 집의 1세대 1주택 비과세는 입력하신 보유·거주 기간으로 판단(보유 2년, 조정대상 취득은 거주 2년)<br>' +
+    '· 특례(일시적 2주택·상속·임대)는 넣지 않고 일반 규정으로 계산<br>' +
+    '· 기본공제 250만원은 해마다 한 번만 반영, 집별 손익 통산은 미반영<br>' +
+    '· 매도가는 지금 입력한 값 그대로 가정' +
+    (n > 6 ? '<br>· 7채 이상은 대표 순서(차익 순·역순, 각 집을 마지막에 두는 순서)만 비교했어요' : '') +
+    (crossYear ? '<br>· 매도일이 해를 넘겨 2027·2028년 양도분 완화 세율이 일부 적용돼요' : '') +
+    '</div>';
+
+  body.innerHTML = html;
+}
+
+/* ===================== RENDER ALL ===================== */
+function render(){
+  renderHouses();
+  renderSim();
+  renderReceipt();
+  renderOrder();
+  renderCompare();
+}
+
+/* ===================== EVENTS ===================== */
+$('#houseList').addEventListener('click', function(e){
+  var btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  var card = btn.closest('[data-id]');
+  if (!card) return;
+  var id = card.dataset.id;
+  var h = houseById(id);
+  if (!h) return;
+  var act = btn.dataset.act;
+
+  if (act === 'select'){
+    state.sim.houseId = id;
+    state.sim.count = null;
+    saveSim();
+    render();
+  } else if (act === 'edit'){
+    openSheet(h);
+  } else if (act === 'del'){
+    if (state.armDelete === id){
+      state.armDelete = null;
+      removeHouse(id);
+      if (state.sim.houseId === id) state.sim.houseId = state.houses.length ? state.houses[0].id : null;
+      saveSim();
+      render();
+    } else {
+      state.armDelete = id;
+      renderHouses();
+      setTimeout(function(){
+        if (state.armDelete === id){ state.armDelete = null; renderHouses(); }
+      }, 3200);
+    }
+  }
+});
+
+$('#sellPick').addEventListener('click', function(e){
+  var b = e.target.closest('[data-sell]');
+  if (!b) return;
+  state.sim.houseId = b.dataset.sell;
+  state.sim.count = null;
+  saveSim();
+  render();
+});
+
+$('#specialPick').addEventListener('click', function(e){
+  var b = e.target.closest('[data-special]');
+  if (!b) return;
+  state.sim.special = b.dataset.special;
+  saveSim();
+  renderSim();
+  renderReceipt();
+  renderCompare();
+});
+
+$('#saleDate').addEventListener('change', function(e){
+  state.sim.saleDate = e.target.value || todayISO();
+  saveSim();
+  renderReceipt();
+  renderOrder();
+  renderCompare();
+});
+
+$('#orderBody').addEventListener('click', function(e){
+  var g = e.target.closest('[data-gap]');
+  if (g){
+    var v = parseInt(g.dataset.gap, 10);
+    if (GAPS.indexOf(v) >= 0){ state.orderGap = v; saveOrder(); renderOrder(); }
+    return;
+  }
+  if (e.target.closest('[data-add]')){ openSheet(null); }
+});
+
+function setCount(n){
+  n = Math.max(1, Math.min(20, n));
+  state.sim.count = n;
+  saveSim();
+  renderSim();
+  renderReceipt();
+  renderCompare();
+}
+$('#cntMinus').addEventListener('click', function(){ setCount(simCount() - 1); });
+$('#cntPlus').addEventListener('click', function(){ setCount(simCount() + 1); });
+$('#cntVal').addEventListener('click', function(){
+  state.sim.count = null; saveSim(); renderSim(); renderReceipt(); renderCompare();
+});
+$('#cntNote').addEventListener('click', function(e){
+  if (!e.target.closest('[data-auto]')) return;
+  state.sim.count = null; saveSim(); renderSim(); renderReceipt(); renderCompare();
+});
+
+$('#clearExamples').addEventListener('click', function(){
+  state.houses.filter(function(h){ return h.isExample; }).forEach(function(h){ removeHouse(h.id); });
+  if (!state.houses.some(function(h){ return h.id === state.sim.houseId; })){
+    state.sim.houseId = state.houses.length ? state.houses[0].id : null;
+  }
+  state.sim.count = null;
+  saveSim();
+  render();
+});
+
+$('#addHouseBtn').addEventListener('click', function(){ openSheet(null); });
+
+/* ===================== SHEET ===================== */
+var unit = 'man';
+var editing = null;
+
+function fmtInput(v, u){
+  if (!v && v !== 0) return '';
+  var n = u === 'man' ? Math.round(v / 10000) : Math.round(v);
+  return n.toLocaleString('ko-KR');
+}
+function parseInput(s, u){
+  var digits = String(s || '').replace(/[^0-9]/g, '');
+  if (!digits) return 0;
+  var n = parseInt(digits, 10);
+  return u === 'man' ? n * 10000 : n;
+}
+function setUnit(u){
+  unit = u;
+  $$('#unitPick button').forEach(function(b){ b.classList.toggle('on', b.dataset.unit === u); });
+  $('#uPrice').textContent = u === 'man' ? '만원' : '원';
+  $('#uExp').textContent = u === 'man' ? '만원' : '원';
+  $('#uSale').textContent = u === 'man' ? '만원' : '원';
+  if (editing){
+    $('#fPrice').value = fmtInput(editing.price, u);
+    $('#fExp').value = fmtInput(editing.expenses, u);
+    $('#fSale').value = fmtInput(editing.salePrice, u);
+  }
+}
+$('#unitPick').addEventListener('click', function(e){
+  var b = e.target.closest('[data-unit]');
+  if (!b) return;
+  setUnit(b.dataset.unit);
+});
+
+function openSheet(h){
+  editing = h ? Object.assign({}, h) : {
+    id: null, alias:'', acquiredOn:'', price:0, expenses:0, salePrice:0,
+    residenceMonths:0, region:'other', regulatedAtAcq:false, isExample:false
+  };
+  $('#sheetTitle').textContent = h ? '집 정보 수정' : '집 추가';
+  $('#fAlias').value = editing.alias || '';
+  $('#fDate').value = editing.acquiredOn || '';
+  $('#fResY').value = editing.residenceMonths ? Math.floor(editing.residenceMonths/12) : '';
+  $('#fResM').value = editing.residenceMonths ? (editing.residenceMonths % 12) : '';
+  $('#fRegAcq').checked = !!editing.regulatedAtAcq;
+  $('#sheetSave').textContent = h ? '저장' : '추가';
+  $('#fErr').textContent = '';
+  $$('#fRegion .pick').forEach(function(b){
+    b.classList.toggle('on', b.dataset.region === editing.region);
+  });
+  setUnit('man');
+  $('#scrim').classList.add('on');
+  $('#sheet').classList.add('on');
+  setTimeout(function(){ $('#fAlias').focus(); }, 240);
+}
+function closeSheet(){
+  $('#scrim').classList.remove('on');
+  $('#sheet').classList.remove('on');
+  editing = null;
+}
+$('#sheetCancel').addEventListener('click', closeSheet);
+$('#scrim').addEventListener('click', closeSheet);
+
+$('#fRegion').addEventListener('click', function(e){
+  var b = e.target.closest('[data-region]');
+  if (!b || !editing) return;
+  editing.region = b.dataset.region;
+  $$('#fRegion .pick').forEach(function(x){ x.classList.toggle('on', x.dataset.region === editing.region); });
+});
+
+['#fPrice','#fExp','#fSale'].forEach(function(sel){
+  $(sel).addEventListener('input', function(e){
+    var raw = e.target.value.replace(/[^0-9]/g, '');
+    e.target.value = raw ? parseInt(raw,10).toLocaleString('ko-KR') : '';
+  });
+});
+['#fResY','#fResM'].forEach(function(sel){
+  $(sel).addEventListener('input', function(e){
+    e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0,3);
+  });
+});
+
+$('#sheetSave').addEventListener('click', function(){
+  var alias = $('#fAlias').value.trim();
+  var date = $('#fDate').value;
+  var price = parseInput($('#fPrice').value, unit);
+  var expenses = parseInput($('#fExp').value, unit);
+  var sale = parseInput($('#fSale').value, unit);
+  var ry = parseInt($('#fResY').value || '0', 10) || 0;
+  var rm = parseInt($('#fResM').value || '0', 10) || 0;
+  if (rm > 11) rm = 11;
+
+  if (!alias){ $('#fErr').textContent = '별칭을 적어주세요. (예: 우리 집)'; return; }
+  if (!date){ $('#fErr').textContent = '취득일을 골라주세요.'; return; }
+  if (!price){ $('#fErr').textContent = '취득가액을 넣어주세요.'; return; }
+  if (!sale){ $('#fErr').textContent = '예상 매도가액을 넣어주세요.'; return; }
+
+  var h = {
+    id: editing.id || uid(),
+    alias: alias,
+    acquiredOn: date,
+    price: price,
+    expenses: expenses,
+    salePrice: sale,
+    residenceMonths: ry * 12 + rm,
+    region: editing.region,
+    regulatedAtAcq: $('#fRegAcq').checked,
+    isExample: false
+  };
+
+  if (editing.id){
+    var idx = state.houses.findIndex(function(x){ return x.id === editing.id; });
+    if (idx >= 0) state.houses[idx] = h; else state.houses.push(h);
+  } else {
+    state.houses.push(h);
+    state.sim.houseId = h.id;
+    state.sim.count = null;
+  }
+  saveHouse(h);
+  saveSim();
+  closeSheet();
+  render();
+});
+
+/* ===================== INIT ===================== */
+load();
+render();
+})();
+</script>
+</body>
+</html>
