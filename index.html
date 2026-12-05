@@ -275,6 +275,29 @@
   .callout p{margin:0;}
   .callout p + p{margin-top:6px;}
 
+  /* ---------- 비교 기준 · 배지 · 바로가기 ---------- */
+  .eased-badge{
+    display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:-.01em;line-height:1.2;
+    padding:2px 6px;border-radius:999px;white-space:nowrap;vertical-align:middle;
+    background:var(--warn-soft);color:var(--warn);
+    border:1px solid color-mix(in srgb,var(--warn) 38%,transparent);
+  }
+  .led.total{flex-wrap:wrap;}
+  .led.total .eased-badge{align-self:flex-end;margin:0 0 3px 6px;}
+  .jump-wrap{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-2);}
+  .jumpbtn{
+    width:100%;padding:12px 14px;font-size:13.5px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 32%,var(--line));color:var(--accent);
+  }
+  .jumpbtn[disabled]{background:var(--sheet-2);border-color:var(--line-2);color:var(--muted);cursor:default;opacity:.9;}
+  .jump-note{margin:7px 0 0;font-size:11px;color:var(--muted);line-height:1.45;text-align:center;}
+  @keyframes flashRing{
+    0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent);}
+    100%{box-shadow:0 0 0 14px transparent;}
+  }
+  .flash{animation:flashRing 1.5s ease-out;}
+
   /* ---------- 매도 순서 ---------- */
   .ord-best{
     border:1px solid color-mix(in srgb,var(--good) 32%,var(--line));
@@ -467,10 +490,11 @@
       </div>
       <div id="scenarioTag"></div>
       <div id="receiptBody"></div>
+      <div id="receiptJump"></div>
     </section>
 
     <!-- ============ 매도 순서 ============ -->
-    <section class="panel a-order">
+    <section class="panel a-order" id="orderPanel">
       <div class="panel-head">
         <h2>매도 순서 전략</h2>
         <span class="num-tag" id="orderTag"></span>
@@ -483,9 +507,9 @@
     <section class="panel a-compare">
       <div class="panel-head">
         <h2>주택 수별 비교</h2>
-        <span class="num-tag">같은 집, 같은 날</span>
+        <span class="num-tag">이 집만 · 같은 날</span>
       </div>
-      <p class="hint">이 집을 <b>몇 채를 가진 채로 파느냐</b>에 따라 세금이 얼마나 달라지는지 비교했어요.</p>
+      <p class="hint">이 집 <b>한 채만</b>, 같은 날(매도 예정일) 파는 것으로 비교했어요. <b>몇 채를 가진 채로 파느냐</b>에 따라 세금이 얼마나 달라지는지 보여 드려요. 다른 집 세금은 빠져 있어요.</p>
       <div class="cmp" id="cmpList"></div>
       <div id="cmpCallout"></div>
       <div id="timingNote"></div>
@@ -738,11 +762,13 @@ function oneRate(years, resMonths){
   return (hold + live) / 100;
 }
 // 중과 가산세율 (양도 연도 기준)
-function surchargeFor(count, saleISO){
+function surchargeFor(count, saleISO, noEase){
   var y = parseInt(String(saleISO).slice(0,4), 10);
   var two = 0.20, three = 0.30, eased = false;
-  if (y === 2027){ two = 0.05; three = 0.10; eased = true; }
-  else if (y === 2028){ two = 0.10; three = 0.15; eased = true; }
+  if (!noEase){
+    if (y === 2027){ two = 0.05; three = 0.10; eased = true; }
+    else if (y === 2028){ two = 0.10; three = 0.15; eased = true; }
+  }
   return { add: count >= 3 ? three : two, eased: eased };
 }
 
@@ -768,7 +794,7 @@ function calc(o){
   var isOne = special === 'temp2' || effCount <= 1;
   var regulatedSale = o.region === 'regulated';
   var heavy = !isOne && regulatedSale && special !== 'rental';
-  var sur = heavy ? surchargeFor(effCount, saleDate) : { add: 0, eased: false };
+  var sur = heavy ? surchargeFor(effCount, saleDate, !!o.noEase) : { add: 0, eased: false };
 
   // 1세대 1주택 비과세 요건
   var exemptOK = isOne && heldYears >= 2 && (!o.regulatedAtAcq || resMonths >= 24);
@@ -885,7 +911,8 @@ function simulateOrder(order, opt){
       acquiredOn: h.acquiredOn, price: h.price, expenses: h.expenses || 0,
       salePrice: h.salePrice, residenceMonths: h.residenceMonths || 0,
       region: h.region, regulatedAtAcq: !!h.regulatedAtAcq,
-      saleDate: date, count: n - i, special: 'none', stdOverride: stdOverride
+      saleDate: date, count: n - i, special: 'none', stdOverride: stdOverride,
+      noEase: !!opt.noEase
     });
     steps.push({ h: h, date: date, count: n - i, d: d });
     totalTax += d.total; totalGain += d.gain; totalNet += d.net; totalLthd += d.lthd;
@@ -1152,6 +1179,7 @@ function renderReceipt(){
   var body = $('#receiptBody');
   var tag = $('#scenarioTag');
   var h = currentHouse();
+  renderJump();
   $('#receiptDate').textContent = dateKo(state.sim.saleDate);
 
   if (!h){
@@ -1168,7 +1196,7 @@ function renderReceipt(){
   else if (d.exemptOK) tagText = '1세대 1주택 · 12억 초과 부분 과세';
   else if (d.isOne) tagText = '1주택 · 비과세 요건 미충족';
   else tagText = '다주택 · 기본세율';
-  if (d.eased) tagText += ' · 2027~28 완화';
+  if (d.eased) tagText += ' · 2027~28 완화 대상 가정';
   tag.innerHTML = '<span class="scenario ' + tagClass + '">' + esc(tagText) + '</span>';
 
   if (d.gain <= 0){
@@ -1193,7 +1221,7 @@ function renderReceipt(){
     html += '<div class="why"><b>비과세예요.</b> 1세대 1주택 요건(보유 2년 이상' +
       (h.regulatedAtAcq ? ' · 거주 2년 이상' : '') + ')을 채우고 양도가액이 12억원 이하라서 양도소득세가 없어요.</div>';
     html += '<div class="tear"></div>';
-    html += '<div class="led strong" style="border-bottom:0"><span class="k">세금 빼고 남는 차익</span><span class="d"></span><span class="v">' + won(d.net) + '</span></div>';
+    html += '<div class="led strong" style="border-bottom:0"><span class="k">세후 양도차익</span><span class="d"></span><span class="v">' + won(d.net) + '</span></div>';
     body.innerHTML = html;
     return;
   }
@@ -1223,12 +1251,13 @@ function renderReceipt(){
   html += row('지방소득세', '+ ' + won(d.local), false, false, '산출세액의 10%');
   html += '</div>';
 
-  html += '<div class="led total"><span class="k">총 낼 세금</span><span class="d"></span><span class="v">' + won(d.total) + '</span></div>';
+  html += '<div class="led total"><span class="k">총 낼 세금</span><span class="d"></span><span class="v">' + won(d.total) + '</span>' +
+    (d.eased ? '<span class="eased-badge">완화 대상 가정</span>' : '') + '</div>';
   html += '<div class="exact">' + wonShort(d.total) + '</div>';
 
   var why = [];
   if (d.heavy){
-    why.push('<b>' + d.effCount + '주택 중과</b>가 붙었어요. 조정대상지역 주택을 2주택 이상 보유한 채 팔면 기본세율에 ' + pct(d.add) + 'p가 더해지고, 장기보유특별공제도 받지 못해요.');
+    why.push('<b>' + d.effCount + '주택 중과</b>가 붙었어요. 조정대상지역 주택을 2주택 이상 보유한 채 팔면 기본세율에 ' + pct(d.add) + 'p' + (d.eased ? '(완화 대상 가정)' : '') + '가 더해지고, 장기보유특별공제도 받지 못해요.');
   } else if (d.exemptOK){
     why.push('<b>1세대 1주택</b>이지만 양도가액이 12억원을 넘어, 넘는 비율(' + pct(d.ratio) + ')만큼의 차익에만 세금이 붙어요.');
   } else if (d.isOne){
@@ -1241,11 +1270,19 @@ function renderReceipt(){
     why.push('<b>임대주택 중과 배제</b>를 골라 중과 없이 계산했어요. 요건(등록·임대기간 등)은 별도로 확인해 주세요.');
   }
   if (d.shortRate) why.push('보유 2년 미만이라 <b>' + pct(d.shortRate) + '</b> 단기세율과 비교해 더 큰 세액을 썼어요.');
-  if (d.eased) why.push('2027~2028년 양도분에 한해 중과 가산이 낮아진 개정(2026.12.2 국회 통과)을 반영했어요. 대상은 시행령으로 정하는 주택이라 다를 수 있어요.');
+  if (d.eased){
+    var dNow = calc({
+      acquiredOn: h.acquiredOn, price: h.price, expenses: h.expenses || 0,
+      salePrice: h.salePrice, residenceMonths: h.residenceMonths || 0,
+      region: h.region, regulatedAtAcq: !!h.regulatedAtAcq,
+      saleDate: state.sim.saleDate, count: simCount(), special: state.sim.special, noEase: true
+    });
+    why.push('<b>완화 대상 가정</b> — 2027·2028년 양도분에 한해 중과 가산이 낮아지는 개정(2026.12.2 국회 통과)을 반영했어요. 대상은 시행령으로 정하는 주택이라 아직 확정되지 않았어요. <b>현행 세율 기준</b>(완화 대상이 아닐 때)이면 이 집은 ' + won(dNow.total) + '이에요.');
+  }
   html += '<div class="why">' + why.join('<br>') + '</div>';
 
   html += '<div class="tear"></div>';
-  html += '<div class="led strong" style="border-bottom:0"><span class="k">세금 빼고 남는 차익</span><span class="d"></span><span class="v">' + won(d.net) + '</span></div>';
+  html += '<div class="led strong" style="border-bottom:0"><span class="k">세후 양도차익</span><span class="d"></span><span class="v">' + won(d.net) + '</span></div>';
   html += '<div class="exact">' + wonShort(d.net) + '</div>';
 
   body.innerHTML = html;
@@ -1307,7 +1344,7 @@ function renderCompare(){
         '<span class="cmp-amt">' + amount + '</span>' +
       '</div>' +
       '<div class="cmp-bar"><i style="width:' + width + '%"></i></div>' +
-      '<div class="cmp-sub">' + (now ? '<b style="color:var(--ink)">지금</b> · ' : '') + esc(sub) + ' · 세후 차익 ' + won(r.d.net) + '</div>' +
+      '<div class="cmp-sub">' + (now ? '<b style="color:var(--ink)">지금</b> · ' : '') + esc(sub) + ' · 세후 양도차익 ' + won(r.d.net) + '</div>' +
     '</div>';
   }).join('');
 
@@ -1316,7 +1353,7 @@ function renderCompare(){
   var diff = cur.total - best.d.total;
   var msg = '';
   if (diff > 10000){
-    msg = '<p><b>' + (curN >= 2 ? curN + '주택으로' : '지금') + ' 팔면 ' + won(cur.total) + '</b>, ' +
+    msg = '<p><b>이 집만·같은 날 기준</b>으로 ' + (curN >= 2 ? '지금처럼 ' + curN + '주택으로' : '1주택으로') + ' 팔면 <b>' + won(cur.total) + '</b>, ' +
       best.label.replace('판다면','팔면') + ' <b>' + won(best.d.total) + '</b> — <b>' + won(diff) + '</b> 차이예요.</p>';
     if (h.region === 'regulated' && curN >= 2){
       msg += '<p>중과는 <b>파는 날의 주택 수</b>로 정해져요. 다른 집을 먼저 정리해서 이 집을 1채로 만들고 파는 쪽이 유리해요. (다른 집을 팔 때 드는 세금은 따로 계산해야 해요.)</p>';
@@ -1342,9 +1379,9 @@ function renderCompare(){
       saleDate:'2028-06-30', count:curN, special:state.sim.special });
     if (y <= 2026){
       timing.innerHTML = '<div class="callout" style="margin-top:8px;background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 25%,transparent)">' +
-        '<p><b style="color:var(--accent)">2027년까지 기다리면?</b> 중과 가산이 ' + pct(t27.add) + 'p로 낮아져 ' + won(t27.total) +
-        ' (지금보다 ' + won(cur.total - t27.total) + ' 적어요). 2028년이면 ' + won(t28.total) + '.</p>' +
-        '<p style="font-size:11px;color:var(--muted)">2026.12.2 국회 통과 · 공포 전. 대상은 시행령으로 정하는 주택이라 모두에게 적용되지는 않아요.</p>' +
+        '<p><b style="color:var(--accent)">2027년까지 기다리면?</b> <b>완화 대상 주택이라고 가정하면</b> 중과 가산이 ' + pct(t27.add) + 'p로 낮아져 이 집만 ' + won(t27.total) +
+        ' <span class="eased-badge">완화 대상 가정</span> (지금 ' + won(cur.total) + '보다 ' + won(cur.total - t27.total) + ' 적어요). 2028년이면 ' + won(t28.total) + ' <span class="eased-badge">완화 대상 가정</span>.</p>' +
+        '<p style="font-size:11px;color:var(--muted)">대상이 아니면 2027·2028년에도 <b>현행 세율</b> 그대로라 지금과 같은 ' + won(cur.total) + '이에요. 2026.12.2 국회 통과 · 공포 전이고, 대상은 시행령으로 정하는 주택이라 모두에게 적용되지는 않아요.</p>' +
         '<p style="font-size:11px;color:var(--muted)">2026년 12월 31일까지 팔고 2027년에 신고해도 같은 완화 세율을 받을 수 있어요(대상 주택 한정).</p></div>';
     } else {
       timing.innerHTML = '';
@@ -1358,9 +1395,10 @@ function renderCompare(){
 function aliasOf(h){ return esc(h.alias || '이름 없는 집'); }
 
 function orderReason(best, list, n){
-  var save = list[list.length - 1].totalTax - best.totalTax;
+  var worst = list[list.length - 1];
+  var save = worst.totalTax - best.totalTax;
   if (save < 1000){
-    return '어느 순서로 팔아도 총 세금이 거의 같아요. 순서보다 <b>보유·거주 기간</b>과 <b>매도 시점</b>이 세금을 더 크게 바꿔요.';
+    return '어느 순서로 팔아도 <b>' + n + '채 전체</b> 총 세금이 거의 같아요. 순서보다 <b>보유·거주 기간</b>과 <b>매도 시점</b>이 세금을 더 크게 바꿔요.';
   }
   var lastStep = best.steps[best.steps.length - 1];
   var lastH = lastStep.h;
@@ -1376,21 +1414,26 @@ function orderReason(best, list, n){
   var parts = [];
 
   if (lastD.exempt){
-    parts.push('<b>' + name + '</b>를 마지막 1주택으로 남겨 <b>세금 0원(1세대 1주택 비과세)</b>으로 정리하는 순서예요.' +
-      (diff > 0 ? ' 같은 집을 ' + n + '주택으로 함께 팔면 ' + won(asMany.total) + '이라 <b>' + won(diff) + '</b> 더 내요.' : ''));
+    parts.push('<b>' + name + '</b>를 마지막 1주택으로 남겨 <b>세금 0원(1세대 1주택 비과세)</b>으로 정리하는 순서예요. ' +
+      n + '채 전체로는 ' + won(best.totalTax) + '이고, 가장 불리한 순서(' + won(worst.totalTax) + ')보다 <b>' + won(save) + '</b> 적어요. (' + n + '채 전체·순서별 합계 기준)');
+    if (diff > 0){
+      parts.push('같은 날 이 집 <b>한 채만</b> ' + n + '주택으로 함께 팔면 ' + won(asMany.total) + '이라 1주택으로 파는 것보다 <b>' + won(diff) + '</b> 많아요. (다른 집은 빼고 이 집만 비교한 값)');
+    }
   } else if (diff > 0){
     var why = lastH.region === 'regulated'
       ? ' 조정대상지역 주택이라 다주택으로 팔면 중과 가산에 장기보유특별공제까지 배제되는데, 1주택으로 파는 마지막에 두면 그 부담이 사라져요.'
       : ' 다주택으로 팔 때보다 1주택 기준으로 팔 때 장기보유특별공제를 그대로 받아요.';
-    parts.push('<b>' + name + '</b>를 마지막에 남겨 1주택으로 팔면 <b>' + won(diff) + '</b> 아끼요.' + why);
+    parts.push('<b>' + name + '</b>를 마지막에 남겨 1주택으로 팔면 <b>이 집 한 채에서 ' + won(diff) + '</b> 아낄 수 있어요. (같은 날·다른 집은 빼고 이 집만 비교)' + why);
+    parts.push(n + '채 전체·순서별로는 가장 불리한 순서보다 <b>' + won(save) + '</b> 적어요.');
   } else {
-    parts.push('<b>' + name + '</b>를 마지막에 두는 순서가 가장 유리해요. 차익이 작은 집부터 정리하면 다주택 중과에 걸리는 금액이 줄어들어요.');
+    parts.push('<b>' + name + '</b>를 마지막에 두는 순서가 가장 유리해요. 차익이 작은 집부터 정리하면 다주택 중과에 걸리는 금액이 줄어들어요. ' +
+      n + '채 전체로는 가장 불리한 순서보다 <b>' + won(save) + '</b> 적어요.');
   }
 
   if (list.length > 1){
     var d2 = list[1].totalTax - best.totalTax;
     if (d2 > 0 && d2 < 1000000){
-      parts.push('2순위 순서와는 <b>' + won(d2) + '</b> 차이라 어느 쪽이어도 괜찮아요.');
+      parts.push('2순위 순서와는 <b>' + won(d2) + '</b> 차이라 어느 쪽이어도 괜찮아요. (' + n + '채 전체 합계 기준)');
     }
   }
   return parts.join(' ');
@@ -1414,6 +1457,8 @@ function renderOrder(){
   var best = list[0];
   var worst = list[list.length - 1];
   var save = Math.max(0, worst.totalTax - best.totalTax);
+  var anyEased = best.steps.some(function(s){ return s.d.eased; });
+  var bestNow = anyEased ? simulateOrder(best.order, { saleDate: state.sim.saleDate, gapMonths: gap, noEase: true }) : null;
   var html = '';
 
   // 매도 간격
@@ -1425,11 +1470,13 @@ function renderOrder(){
   // 추천 순서
   html += '<div class="ord-best">';
   html += '<div class="ord-best-top"><span class="ord-badge">추천 전략</span>' +
-    '<span class="ord-best-amt">' + won(best.totalTax) + '</span></div>';
-  html += '<p class="ord-best-cap">총 세금을 제일 적게 내는 순서예요</p>';
+    '<span class="ord-best-amt">' + won(best.totalTax) + '</span>' +
+    (anyEased ? '<span class="eased-badge">완화 대상 가정</span>' : '') + '</div>';
+  html += '<p class="ord-best-cap"><b>' + n + '채 전체·순서별 합계</b> · 총 세금을 제일 적게 내는 순서예요</p>';
   html += '<ol class="ord-steps">' + best.steps.map(function(s, i){
     var tag = s.d.exempt ? ' · 1세대 1주택 비과세'
       : (s.d.heavy ? ' · 중과 +' + pct(s.d.add) + 'p' : '');
+    if (s.d.eased) tag += ' · 2027~28 완화 대상 가정';
     return '<li><div class="ord-step-top">' +
       '<span class="sn">' + (i + 1) + '번째</span>' +
       '<span class="nm">' + aliasOf(s.h) + '</span>' +
@@ -1440,10 +1487,13 @@ function renderOrder(){
 
   html += '<div class="ledger" style="margin-top:10px">';
   html += row('총 예상 납부세액', won(best.totalTax), true);
-  html += row('세후 실수령 합계', won(best.totalNet), false, false, '차익 ' + won(best.totalGain) + ' − 세금');
+  html += row('세후 양도차익 합계', won(best.totalNet), false, false, n + '채 전체·순서별 합계 · 차익 ' + won(best.totalGain) + ' − 세금');
   if (save > 0){
-    html += '<div class="led"><span class="k">가장 불리한 순서보다</span><span class="d"></span>' +
+    html += '<div class="led"><span class="k">가장 불리한 순서보다<small>' + n + '채 전체·순서별 합계</small></span><span class="d"></span>' +
       '<span class="v" style="color:var(--good)">−' + won(save) + '</span></div>';
+  }
+  if (anyEased){
+    html += row('현행 세율 기준이면', won(bestNow.totalTax), false, false, '완화 대상 아닐 때 · 같은 순서');
   }
   html += '</div></div>';
 
@@ -1453,7 +1503,7 @@ function renderOrder(){
   var others = list.slice(1);
   if (others.length){
     var shown = others.length <= 5 ? others : others.slice(0, 3).concat([others[others.length - 1]]);
-    html += '<div class="ord-others"><p class="label">다른 순서 (' + others.length + '가지)</p>';
+    html += '<div class="ord-others"><p class="label">다른 순서 (' + others.length + '가지) · ' + n + '채 전체 합계</p>';
     html += shown.map(function(o){
       var rank = list.indexOf(o) + 1;
       var extra = o.totalTax - best.totalTax;
@@ -1472,7 +1522,6 @@ function renderOrder(){
 
   // 가정
   var lastDate = stepDate(state.sim.saleDate, gap, n - 1);
-  var crossYear = String(lastDate).slice(0, 4) !== String(state.sim.saleDate).slice(0, 4);
   html += '<div class="ord-assume"><b>이렇게 계산했어요</b><br>' +
     '· 첫 매도일 <b>' + dateKo(state.sim.saleDate) + '</b>, 다음 매도는 <b>' + gap + '개월</b> 간격(' + dateKo(lastDate) + '에 마지막 매도)<br>' +
     '· 매도할 때마다 주택 수가 한 채씩 줄어 마지막 집은 <b>1주택</b>으로 계산<br>' +
@@ -1481,10 +1530,28 @@ function renderOrder(){
     '· 기본공제 250만원은 해마다 한 번만 반영, 집별 손익 통산은 미반영<br>' +
     '· 매도가는 지금 입력한 값 그대로 가정' +
     (n > 6 ? '<br>· 7채 이상은 대표 순서(차익 순·역순, 각 집을 마지막에 두는 순서)만 비교했어요' : '') +
-    (crossYear ? '<br>· 매도일이 해를 넘겨 2027·2028년 양도분 완화 세율이 일부 적용돼요' : '') +
+    (anyEased ? '<br>· 매도일이 2027·2028년인 단계에는 <b>완화 세율</b>을 적용했어요. 완화 대상 주택에 해당한다고 <b>가정</b>한 값이고, 대상이 아니면 그 단계는 현행 세율(+20%p·+30%p)로 계산돼요' : '') +
     '</div>';
 
   body.innerHTML = html;
+}
+
+/* ===================== RENDER: 매도 순서 바로가기 ===================== */
+function renderJump(){
+  var box = $('#receiptJump');
+  if (!box) return;
+  var n = state.houses.length;
+  if (!n){ box.innerHTML = ''; return; }
+  if (n < 2){
+    box.innerHTML = '<div class="jump-wrap">' +
+      '<button type="button" class="btn jumpbtn" disabled>두 집 매도 순서 비교 보기 ↓</button>' +
+      '<p class="jump-note">집을 <b>2채 이상</b> 등록하면 어떤 순서로 팔 때 세금이 가장 적은지 비교해 드려요.</p></div>';
+    return;
+  }
+  var label = (n === 2 ? '두 집' : n + '채') + ' 매도 순서 비교 보기';
+  box.innerHTML = '<div class="jump-wrap">' +
+    '<button type="button" class="btn jumpbtn" data-jump="order">' + esc(label) + ' ↓</button>' +
+    '<p class="jump-note">위 계산서는 <b>이 집 한 채</b> 기준이고, 순서 비교는 <b>' + n + '채 전체 합계</b> 기준이에요.</p></div>';
 }
 
 /* ===================== RENDER ALL ===================== */
@@ -1597,6 +1664,19 @@ $('#clearExamples').addEventListener('click', function(){
 });
 
 $('#addHouseBtn').addEventListener('click', function(){ openSheet(null); });
+
+$('#receiptJump').addEventListener('click', function(e){
+  var b = e.target.closest('[data-jump]');
+  if (!b) return;
+  var sec = $('#orderPanel');
+  if (!sec || typeof sec.scrollIntoView !== 'function') return;
+  try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  catch (err) { sec.scrollIntoView(); }
+  var w = sec.offsetWidth;
+  sec.classList.remove('flash');
+  sec.classList.add('flash');
+  setTimeout(function(){ sec.classList.remove('flash'); }, 1600);
+});
 
 /* ===================== SHEET ===================== */
 var unit = 'man';
