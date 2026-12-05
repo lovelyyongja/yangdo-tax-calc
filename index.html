@@ -275,6 +275,44 @@
   .callout p{margin:0;}
   .callout p + p{margin-top:6px;}
 
+  /* ---------- 매도 순서 ---------- */
+  .ord-best{
+    border:1px solid color-mix(in srgb,var(--good) 32%,var(--line));
+    background:var(--good-soft);border-radius:12px;padding:12px;min-width:0;
+  }
+  .ord-best-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex-wrap:wrap;}
+  .ord-badge{
+    font-size:10.5px;font-weight:700;letter-spacing:-.01em;padding:3px 9px;border-radius:999px;
+    background:var(--good);color:var(--paper);white-space:nowrap;
+  }
+  .ord-best-amt{
+    font-family:var(--mono);font-size:clamp(17px,5vw,20px);font-weight:600;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .ord-best-cap{margin:4px 0 0;font-size:11px;color:var(--ink-2);}
+  .ord-steps{list-style:none;margin:9px 0 0;padding:0;}
+  .ord-steps li{padding:6px 0;border-top:1px dotted color-mix(in srgb,var(--good) 30%,var(--line));min-width:0;}
+  .ord-steps li:first-child{border-top:0;padding-top:2px;}
+  .ord-step-top{display:flex;align-items:baseline;gap:7px;min-width:0;}
+  .ord-step-top .sn{font-family:var(--mono);font-size:10px;color:var(--muted);flex:0 0 auto;}
+  .ord-step-top .nm{font-size:13px;font-weight:700;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere;flex:1 1 auto;}
+  .ord-step-top .tv{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto;}
+  .ord-step-sub{font-size:10.5px;color:var(--ink-2);font-family:var(--mono);margin-top:1px;overflow-wrap:anywhere;}
+  .ord-others{margin-top:14px;}
+  .ord-row{display:flex;align-items:flex-start;gap:7px;padding:7px 0;border-bottom:1px dotted var(--line-2);min-width:0;}
+  .ord-row:last-child{border-bottom:0;}
+  .ord-rank{font-family:var(--mono);font-size:9.5px;color:var(--muted);flex:0 0 auto;width:15px;text-align:center;padding-top:1px;}
+  .ord-body{flex:1 1 auto;min-width:0;}
+  .ord-line{display:block;font-size:12px;color:var(--ink-2);overflow-wrap:anywhere;line-height:1.4;}
+  .ord-line .ar{color:var(--muted);padding:0 1px;}
+  .ord-gap{display:block;font-family:var(--mono);font-size:11px;color:var(--seal);margin-top:1px;overflow-wrap:anywhere;}
+  .ord-row.worst .ord-gap{font-weight:600;}
+  .ord-assume{
+    margin-top:12px;font-size:11px;line-height:1.65;color:var(--muted);
+    border-top:1px solid var(--line);padding-top:9px;
+  }
+  .ord-assume b{color:var(--ink-2);}
+
   /* ---------- law ---------- */
   details{border-top:1px solid var(--line);padding:10px 0;}
   details:first-of-type{border-top:0;padding-top:0;}
@@ -338,10 +376,10 @@
     .wrap{max-width:1060px;}
     .grid{
       grid-template-columns:minmax(0,1fr) 396px;
-      grid-template-areas:"houses receipt" "sim receipt" "compare receipt" "law receipt";
+      grid-template-areas:"houses receipt" "sim receipt" "order receipt" "compare receipt" "law receipt";
       align-items:start;gap:16px;
     }
-    .a-houses{grid-area:houses;} .a-sim{grid-area:sim;}
+    .a-houses{grid-area:houses;} .a-sim{grid-area:sim;} .a-order{grid-area:order;}
     .a-receipt{grid-area:receipt;} .a-compare{grid-area:compare;} .a-law{grid-area:law;}
     .a-receipt .panel{position:sticky;top:16px;}
     .house-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -429,6 +467,16 @@
       </div>
       <div id="scenarioTag"></div>
       <div id="receiptBody"></div>
+    </section>
+
+    <!-- ============ 매도 순서 ============ -->
+    <section class="panel a-order">
+      <div class="panel-head">
+        <h2>매도 순서 전략</h2>
+        <span class="num-tag" id="orderTag"></span>
+      </div>
+      <p class="hint">어떤 집부터 팔아야 세금이 가장 적은지, 가능한 순서를 모두 계산해 비교했어요.</p>
+      <div id="orderBody"></div>
     </section>
 
     <!-- ============ 비교 ============ -->
@@ -543,7 +591,7 @@
   <div class="f-grid">
     <div>
       <label class="label" for="fAlias">별칭</label>
-      <input type="text" id="fAlias" placeholder="예: 성수동 집" autocomplete="off" maxlength="24">
+      <input type="text" id="fAlias" placeholder="예: 우리 집" autocomplete="off" maxlength="24">
     </div>
 
     <div>
@@ -748,6 +796,8 @@ function calc(o){
 
   var longStay = (String(saleDate) >= '2027-01-01') && isOne && resMonths >= 120 && price <= 3000000000;
   var std = longStay ? STD_DED_LONG : STD_DED;
+  // 매도 순서 시뮬레이션처럼 같은 해에 여러 건을 파는 경우, 기본공제는 해마다 한 번만
+  if (typeof o.stdOverride === 'number') std = Math.max(0, o.stdOverride);
   var taxable = exempt ? 0 : Math.max(0, income - std);
 
   var br = bracketOf(taxable);
@@ -779,10 +829,82 @@ function calc(o){
   };
 }
 
+/* ---------- 매도 순서 시뮬레이션 ----------
+ * 여러 채를 한 채씩 순서대로 팔아보며 순서별 총 세금을 비교한다.
+ * 첫 매도는 opt.saleDate, i번째 매도는 opt.saleDate + gapMonths×i.
+ * i번째 매도 시점에 세대가 가진 주택 수는 (n − i)채다.
+ */
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function isoOf(d){
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+}
+function stepDate(baseISO, gapMonths, i){
+  var d = toDate(baseISO);
+  if (!d) return baseISO;
+  var t = new Date(d.getFullYear(), d.getMonth() + (gapMonths || 0) * i, d.getDate());
+  if (t.getDate() < d.getDate()) t.setDate(0);
+  return isoOf(t);
+}
+function permutations(arr){
+  if (arr.length <= 1) return [arr.slice()];
+  var out = [];
+  for (var i=0;i<arr.length;i++){
+    var rest = arr.slice(0,i).concat(arr.slice(i+1));
+    var sub = permutations(rest);
+    for (var j=0;j<sub.length;j++) out.push([arr[i]].concat(sub[j]));
+  }
+  return out;
+}
+function gainOf(h){ return (h.salePrice || 0) - (h.price || 0) - (h.expenses || 0); }
+function orderCandidates(houses){
+  if (houses.length <= 6) return permutations(houses);
+  // 7채 이상이면 차익 순 정리와 역순, 각 집을 마지막에 두는 대표 순서만
+  var sorted = houses.slice().sort(function(a,b){ return gainOf(a) - gainOf(b); });
+  var out = [];
+  houses.forEach(function(h){
+    var rest = sorted.filter(function(x){ return x !== h; });
+    out.push(rest.concat([h]));
+    out.push(rest.slice().reverse().concat([h]));
+  });
+  return out;
+}
+function simulateOrder(order, opt){
+  opt = opt || {};
+  var n = order.length;
+  var gap = (opt.gapMonths === undefined) ? 1 : opt.gapMonths;
+  var base = opt.saleDate;
+  var usedYear = {};
+  var steps = [], totalTax = 0, totalGain = 0, totalNet = 0, totalLthd = 0;
+  for (var i=0;i<n;i++){
+    var h = order[i];
+    var date = stepDate(base, gap, i);
+    var year = String(date).slice(0,4);
+    var stdOverride = usedYear[year] ? 0 : undefined;
+    usedYear[year] = true;
+    var d = calc({
+      acquiredOn: h.acquiredOn, price: h.price, expenses: h.expenses || 0,
+      salePrice: h.salePrice, residenceMonths: h.residenceMonths || 0,
+      region: h.region, regulatedAtAcq: !!h.regulatedAtAcq,
+      saleDate: date, count: n - i, special: 'none', stdOverride: stdOverride
+    });
+    steps.push({ h: h, date: date, count: n - i, d: d });
+    totalTax += d.total; totalGain += d.gain; totalNet += d.net; totalLthd += d.lthd;
+  }
+  return { order: order, steps: steps, totalTax: totalTax, totalGain: totalGain,
+    totalNet: totalNet, totalLthd: totalLthd };
+}
+function rankOrders(houses, opt){
+  var list = orderCandidates(houses).map(function(o){ return simulateOrder(o, opt); });
+  list.sort(function(a,b){ return (a.totalTax - b.totalTax) || (b.totalNet - a.totalNet); });
+  return list;
+}
+
 if (typeof module !== 'undefined' && module.exports){
   module.exports = { calc: calc, bracketOf: bracketOf, completedYears: completedYears,
     monthsBetween: monthsBetween, daysBetween: daysBetween, generalRate: generalRate,
-    oneRate: oneRate, surchargeFor: surchargeFor, LIMIT: LIMIT };
+    oneRate: oneRate, surchargeFor: surchargeFor, LIMIT: LIMIT,
+    stepDate: stepDate, permutations: permutations, orderCandidates: orderCandidates,
+    simulateOrder: simulateOrder, rankOrders: rankOrders };
 }
 /* ===================== CALC ENGINE END ===================== */
 
@@ -790,6 +912,8 @@ if (typeof module !== 'undefined' && module.exports){
 var KEY_INDEX = 'cgt.index.v1';
 var KEY_HOUSE = 'cgt.house.v1.';
 var KEY_SIM = 'cgt.sim.v1';
+var KEY_ORDER = 'cgt.order.v1';
+var GAPS = [1, 3, 6];
 
 function readJSON(key, fallback){
   try{
@@ -806,6 +930,7 @@ function writeJSON(key, val){
 var state = {
   houses: [],
   sim: { houseId: null, saleDate: '', count: null, special: 'none' },
+  orderGap: 1,
   seeded: false,
   armDelete: null
 };
@@ -847,15 +972,18 @@ function load(){
   }
   if (state.sim.count !== null && (!(state.sim.count >= 1) || state.sim.count > 20)) state.sim.count = null;
   if (!SPECIALS.some(function(s){ return s.key === state.sim.special; })) state.sim.special = 'none';
+
+  var ord = readJSON(KEY_ORDER, null);
+  state.orderGap = (ord && GAPS.indexOf(ord.gap) >= 0) ? ord.gap : 1;
 }
 
 function seedExamples(){
   var a = {
-    alias:'성수동 아파트', acquiredOn:'2016-06-20', price:580000000, expenses:20000000,
+    alias:'예시 아파트 A', acquiredOn:'2016-06-20', price:580000000, expenses:20000000,
     salePrice:1550000000, residenceMonths:108, region:'regulated', regulatedAtAcq:true, isExample:true
   };
   var b = {
-    alias:'지방 주택', acquiredOn:'2021-03-15', price:240000000, expenses:8000000,
+    alias:'예시 주택 B', acquiredOn:'2021-03-15', price:240000000, expenses:8000000,
     salePrice:330000000, residenceMonths:0, region:'other', regulatedAtAcq:false, isExample:true
   };
   var ids = [];
@@ -887,6 +1015,7 @@ function saveSim(){
   writeJSON(KEY_SIM, { houseId: state.sim.houseId, saleDate: state.sim.saleDate,
     count: state.sim.count, special: state.sim.special });
 }
+function saveOrder(){ writeJSON(KEY_ORDER, { gap: state.orderGap }); }
 
 /* ===================== FORMAT ===================== */
 function won(n){
@@ -1225,11 +1354,145 @@ function renderCompare(){
   }
 }
 
+/* ===================== RENDER: SALE ORDER ===================== */
+function aliasOf(h){ return esc(h.alias || '이름 없는 집'); }
+
+function orderReason(best, list, n){
+  var save = list[list.length - 1].totalTax - best.totalTax;
+  if (save < 1000){
+    return '어느 순서로 팔아도 총 세금이 거의 같아요. 순서보다 <b>보유·거주 기간</b>과 <b>매도 시점</b>이 세금을 더 크게 바꿔요.';
+  }
+  var lastStep = best.steps[best.steps.length - 1];
+  var lastH = lastStep.h;
+  var lastD = lastStep.d;
+  var asMany = calc({
+    acquiredOn: lastH.acquiredOn, price: lastH.price, expenses: lastH.expenses || 0,
+    salePrice: lastH.salePrice, residenceMonths: lastH.residenceMonths || 0,
+    region: lastH.region, regulatedAtAcq: !!lastH.regulatedAtAcq,
+    saleDate: lastStep.date, count: n, special: 'none'
+  });
+  var diff = asMany.total - lastD.total;
+  var name = aliasOf(lastH);
+  var parts = [];
+
+  if (lastD.exempt){
+    parts.push('<b>' + name + '</b>를 마지막 1주택으로 남겨 <b>세금 0원(1세대 1주택 비과세)</b>으로 정리하는 순서예요.' +
+      (diff > 0 ? ' 같은 집을 ' + n + '주택으로 함께 팔면 ' + won(asMany.total) + '이라 <b>' + won(diff) + '</b> 더 내요.' : ''));
+  } else if (diff > 0){
+    var why = lastH.region === 'regulated'
+      ? ' 조정대상지역 주택이라 다주택으로 팔면 중과 가산에 장기보유특별공제까지 배제되는데, 1주택으로 파는 마지막에 두면 그 부담이 사라져요.'
+      : ' 다주택으로 팔 때보다 1주택 기준으로 팔 때 장기보유특별공제를 그대로 받아요.';
+    parts.push('<b>' + name + '</b>를 마지막에 남겨 1주택으로 팔면 <b>' + won(diff) + '</b> 아끼요.' + why);
+  } else {
+    parts.push('<b>' + name + '</b>를 마지막에 두는 순서가 가장 유리해요. 차익이 작은 집부터 정리하면 다주택 중과에 걸리는 금액이 줄어들어요.');
+  }
+
+  if (list.length > 1){
+    var d2 = list[1].totalTax - best.totalTax;
+    if (d2 > 0 && d2 < 1000000){
+      parts.push('2순위 순서와는 <b>' + won(d2) + '</b> 차이라 어느 쪽이어도 괜찮아요.');
+    }
+  }
+  return parts.join(' ');
+}
+
+function renderOrder(){
+  var body = $('#orderBody');
+  var n = state.houses.length;
+
+  if (n < 2){
+    $('#orderTag').textContent = n ? '1채' : '';
+    body.innerHTML = '<p class="empty">집을 <b>2채 이상</b> 등록하면 매도 순서별 총 세금과 추천 순서를 바로 계산해 드려요.</p>' +
+      '<div style="text-align:center"><button class="btn sm primary" data-add="1">+ 집 추가하기</button></div>';
+    return;
+  }
+
+  var gap = state.orderGap;
+  var list = rankOrders(state.houses, { saleDate: state.sim.saleDate, gapMonths: gap });
+  $('#orderTag').textContent = n + '채 · ' + list.length + '가지 순서';
+
+  var best = list[0];
+  var worst = list[list.length - 1];
+  var save = Math.max(0, worst.totalTax - best.totalTax);
+  var html = '';
+
+  // 매도 간격
+  html += '<div class="field"><span class="label">매도 간격 <span class="sub">첫 매도는 위 ‘매도 예정일’</span></span><div class="chips">' +
+    GAPS.map(function(g){
+      return '<button class="pick' + (g === gap ? ' on' : '') + '" data-gap="' + g + '">' + g + '개월</button>';
+    }).join('') + '</div></div>';
+
+  // 추천 순서
+  html += '<div class="ord-best">';
+  html += '<div class="ord-best-top"><span class="ord-badge">추천 전략</span>' +
+    '<span class="ord-best-amt">' + won(best.totalTax) + '</span></div>';
+  html += '<p class="ord-best-cap">총 세금을 제일 적게 내는 순서예요</p>';
+  html += '<ol class="ord-steps">' + best.steps.map(function(s, i){
+    var tag = s.d.exempt ? ' · 1세대 1주택 비과세'
+      : (s.d.heavy ? ' · 중과 +' + pct(s.d.add) + 'p' : '');
+    return '<li><div class="ord-step-top">' +
+      '<span class="sn">' + (i + 1) + '번째</span>' +
+      '<span class="nm">' + aliasOf(s.h) + '</span>' +
+      '<span class="tv">' + won(s.d.total) + '</span>' +
+      '</div><div class="ord-step-sub">' + (s.count > 1 ? s.count + '채 보유 중 매도' : '1주택 상태에서 매도') +
+      ' · ' + dateKo(s.date) + tag + '</div></li>';
+  }).join('') + '</ol>';
+
+  html += '<div class="ledger" style="margin-top:10px">';
+  html += row('총 예상 납부세액', won(best.totalTax), true);
+  html += row('세후 실수령 합계', won(best.totalNet), false, false, '차익 ' + won(best.totalGain) + ' − 세금');
+  if (save > 0){
+    html += '<div class="led"><span class="k">가장 불리한 순서보다</span><span class="d"></span>' +
+      '<span class="v" style="color:var(--good)">−' + won(save) + '</span></div>';
+  }
+  html += '</div></div>';
+
+  html += '<div class="why">' + orderReason(best, list, n) + '</div>';
+
+  // 다른 순서
+  var others = list.slice(1);
+  if (others.length){
+    var shown = others.length <= 5 ? others : others.slice(0, 3).concat([others[others.length - 1]]);
+    html += '<div class="ord-others"><p class="label">다른 순서 (' + others.length + '가지)</p>';
+    html += shown.map(function(o){
+      var rank = list.indexOf(o) + 1;
+      var extra = o.totalTax - best.totalTax;
+      var line = o.order.map(aliasOf).join(' <span class="ar">→</span> ');
+      return '<div class="ord-row' + (o === worst ? ' worst' : '') + '">' +
+        '<span class="ord-rank">' + rank + '</span>' +
+        '<span class="ord-body"><span class="ord-line">' + line + '</span>' +
+        (extra > 0 ? '<span class="ord-gap">추천보다 +' + won(extra) + ' 더</span>'
+                   : '<span class="ord-gap">같은 세금</span>') + '</span></div>';
+    }).join('');
+    if (shown.length < others.length){
+      html += '<p class="legend">' + others.length + '가지 중 세금이 낮은 순서와 가장 높은 순서만 보여 드려요.</p>';
+    }
+    html += '</div>';
+  }
+
+  // 가정
+  var lastDate = stepDate(state.sim.saleDate, gap, n - 1);
+  var crossYear = String(lastDate).slice(0, 4) !== String(state.sim.saleDate).slice(0, 4);
+  html += '<div class="ord-assume"><b>이렇게 계산했어요</b><br>' +
+    '· 첫 매도일 <b>' + dateKo(state.sim.saleDate) + '</b>, 다음 매도는 <b>' + gap + '개월</b> 간격(' + dateKo(lastDate) + '에 마지막 매도)<br>' +
+    '· 매도할 때마다 주택 수가 한 채씩 줄어 마지막 집은 <b>1주택</b>으로 계산<br>' +
+    '· 마지막 집의 1세대 1주택 비과세는 입력하신 보유·거주 기간으로 판단(보유 2년, 조정대상 취득은 거주 2년)<br>' +
+    '· 특례(일시적 2주택·상속·임대)는 넣지 않고 일반 규정으로 계산<br>' +
+    '· 기본공제 250만원은 해마다 한 번만 반영, 집별 손익 통산은 미반영<br>' +
+    '· 매도가는 지금 입력한 값 그대로 가정' +
+    (n > 6 ? '<br>· 7채 이상은 대표 순서(차익 순·역순, 각 집을 마지막에 두는 순서)만 비교했어요' : '') +
+    (crossYear ? '<br>· 매도일이 해를 넘겨 2027·2028년 양도분 완화 세율이 일부 적용돼요' : '') +
+    '</div>';
+
+  body.innerHTML = html;
+}
+
 /* ===================== RENDER ALL ===================== */
 function render(){
   renderHouses();
   renderSim();
   renderReceipt();
+  renderOrder();
   renderCompare();
 }
 
@@ -1291,7 +1554,18 @@ $('#saleDate').addEventListener('change', function(e){
   state.sim.saleDate = e.target.value || todayISO();
   saveSim();
   renderReceipt();
+  renderOrder();
   renderCompare();
+});
+
+$('#orderBody').addEventListener('click', function(e){
+  var g = e.target.closest('[data-gap]');
+  if (g){
+    var v = parseInt(g.dataset.gap, 10);
+    if (GAPS.indexOf(v) >= 0){ state.orderGap = v; saveOrder(); renderOrder(); }
+    return;
+  }
+  if (e.target.closest('[data-add]')){ openSheet(null); }
 });
 
 function setCount(n){
@@ -1415,7 +1689,7 @@ $('#sheetSave').addEventListener('click', function(){
   var rm = parseInt($('#fResM').value || '0', 10) || 0;
   if (rm > 11) rm = 11;
 
-  if (!alias){ $('#fErr').textContent = '별칭을 적어주세요. (예: 성수동 집)'; return; }
+  if (!alias){ $('#fErr').textContent = '별칭을 적어주세요. (예: 우리 집)'; return; }
   if (!date){ $('#fErr').textContent = '취득일을 골라주세요.'; return; }
   if (!price){ $('#fErr').textContent = '취득가액을 넣어주세요.'; return; }
   if (!sale){ $('#fErr').textContent = '예상 매도가액을 넣어주세요.'; return; }
