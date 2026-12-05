@@ -282,8 +282,8 @@
     background:var(--warn-soft);color:var(--warn);
     border:1px solid color-mix(in srgb,var(--warn) 38%,transparent);
   }
-  .led.total{flex-wrap:wrap;}
-  .led.total .eased-badge{align-self:flex-end;margin:0 0 3px 6px;}
+  .exact .eased-badge{margin-left:3px;}
+  .ord-best-top .eased-badge{margin-left:2px;}
   .jump-wrap{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-2);}
   .jumpbtn{
     width:100%;padding:12px 14px;font-size:13.5px;border-radius:11px;
@@ -1251,9 +1251,8 @@ function renderReceipt(){
   html += row('지방소득세', '+ ' + won(d.local), false, false, '산출세액의 10%');
   html += '</div>';
 
-  html += '<div class="led total"><span class="k">총 낼 세금</span><span class="d"></span><span class="v">' + won(d.total) + '</span>' +
-    (d.eased ? '<span class="eased-badge">완화 대상 가정</span>' : '') + '</div>';
-  html += '<div class="exact">' + wonShort(d.total) + '</div>';
+  html += '<div class="led total"><span class="k">총 낼 세금</span><span class="d"></span><span class="v">' + won(d.total) + '</span></div>';
+  html += '<div class="exact">' + wonShort(d.total) + (d.eased ? ' <span class="eased-badge">완화 대상 가정</span>' : '') + '</div>';
 
   var why = [];
   if (d.heavy){
